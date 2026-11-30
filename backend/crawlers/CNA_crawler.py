@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import requests
 from bs4 import BeautifulSoup
 import json
@@ -88,4 +90,4 @@ for category in CATEGORY :
         curr_page += 1
 
 df = pd.DataFrame(clean_data_list, columns=["Source", "Category", "SubCategory", "Url", "Header", "CreateTime", "Content"])
-df.to_csv("./result/CNA_news.csv", index=False, encoding="utf-8", mode="w", header=True)
+df.to_csv(Path(__file__).resolve().parents[1] / "result" / "CNA_news.csv", index=False, encoding="utf-8")

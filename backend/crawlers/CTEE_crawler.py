@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from curl_cffi import requests
 import pandas as pd
 import time
@@ -78,4 +80,4 @@ for category in CATEGORY :
         time.sleep(1)
 
 df = pd.DataFrame(clean_data_list, columns=["Source", "Category", "SubCategory", "Url", "Header", "CreateTime", "Content"])
-df.to_csv("./result/CTEE_news.csv", index=False, encoding="utf-8", mode="w", header=True)
+df.to_csv(Path(__file__).resolve().parents[1] / "result" / "CTEE_news.csv", index=False, encoding="utf-8")

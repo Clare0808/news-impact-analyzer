@@ -1,8 +1,46 @@
 import articles from "../data/news.json";
 
-// Frontend fixtures only. Replace this adapter with API calls when the backend is ready.
+// Listings and dashboard charts use the bundled sample articles.
 export function getNews() {
   return articles;
+}
+
+async function postToBackend(path, payload, signal) {
+  let response;
+  try {
+    response = await fetch(`/api/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal,
+    });
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    throw new Error("無法連線至 FinSight 後端，請稍後再試。");
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.detail || "FinSight 後端暫時無法完成要求。");
+  }
+  return response;
+}
+
+export async function analyzeArticle(article, signal) {
+  const response = await postToBackend("analyze", {
+    title: article.title,
+    text: article.content,
+    content_type: article.contentType,
+    source_language: article.sourceLanguage || "auto",
+  }, signal);
+  return response.json();
+}
+
+export async function fetchWordCloud(frequencies, signal) {
+  return (await postToBackend("word-cloud", { frequencies }, signal)).blob();
+}
+
+export async function fetchSpeech(text, signal) {
+  return (await postToBackend("speech", { text }, signal)).blob();
 }
 
 export const companies = [
@@ -75,6 +113,7 @@ export const sentimentLabels = {
   positive: "正面",
   neutral: "中性",
   negative: "負面",
+  mixed: "混合",
 };
 
 export function companyById(id) {

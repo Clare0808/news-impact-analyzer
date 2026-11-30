@@ -1,6 +1,6 @@
 # FinSight 財經觀測前端
 
-Vue 3、Vue Router 與 Vite 製作的期末專題前端，目前不需後端即可執行。
+Vue 3、Vue Router 與 Vite 製作的期末專題前端。瀏覽樣本新聞可獨立執行。新聞詳情的 **NLP 分析** 分頁需要啟動 [FinSight 後端](../backend/README.md)。
 
 ## 本機啟動
 
@@ -27,14 +27,14 @@ npm run preview
 - `/companies`：公司選擇與相關新聞。
 - `/insights`：示範情緒與關鍵詞統計。
 - `/saved`：收藏新聞；儲存於目前瀏覽器的 `localStorage`。
-- 新聞詳情：重點整理、原始內文、NLP 分析示例及原文連結。
+- 新聞詳情：重點整理、原始內文、Azure NLP 分析及原文連結。
 - 其他前端互動：深淺色模式、手機選單、CSV 匯出、空結果提示。
 
 可用 `/` 快捷鍵聚焦上方搜尋欄，輸入後按 Enter。詳情視窗支援 Escape 關閉；閱讀分頁支援左右方向鍵、Home 與 End。
 
 ## 展示資料
 
-`src/data/news.json` 含 24 篇取自上層 `result/*.csv` 的新聞樣本，四個來源各 6 篇，發布日期為 2026/11/17–11/21。
+`src/data/news.json` 含 24 篇取自 `../backend/result/*.csv` 的新聞樣本，四個來源各 6 篇，發布日期為 2026/11/17–11/21。
 
 標題、連結與內文來自既有 CSV，未對新聞事實或目前網站可用性進行查證。展示版只做基本雜訊清除，沒有變更原始 CSV；財訊來源名稱在展示資料中修正為「財訊」。
 
@@ -52,7 +52,7 @@ npm run preview
 | `src/composables/useWorkspace.js` | 收藏、選取文章與提示訊息狀態 |
 | `src/data/news.json` | 靜態展示樣本 |
 
-目前 `getNews()` 同步回傳展示資料。後續接 API 時，優先修改 `newsService.js`，並將 `useWorkspace.js` 的文章改為非同步載入的 reactive 狀態，再補 loading 與 error 處理；不要把 API 請求散落在每張卡片。
+`getNews()` 回傳展示資料，用於清單、公司頁與統計。讀者在詳情中按下 **使用 Azure 分析這篇新聞** 時，由 `newsService.js` 呼叫後端，呈現該篇新聞的 Azure 分析結果。Vite 會把 `/api` 轉送到 `127.0.0.1:8000`。
 
 主要文章格式：
 

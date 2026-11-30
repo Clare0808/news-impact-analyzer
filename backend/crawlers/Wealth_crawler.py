@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import requests
 import json
 import pandas as pd
@@ -76,4 +78,4 @@ for category in CATEGORY :
         clean_data_list.append(data)
 
 df = pd.DataFrame(clean_data_list, columns=["Source", "Category", "SubCategory", "Url", "Header", "CreateTime", "Content"])
-df.to_csv("./result/Wealth_news.csv", index=False, encoding="utf-8", mode="w", header=True)
+df.to_csv(Path(__file__).resolve().parents[1] / "result" / "Wealth_news.csv", index=False, encoding="utf-8")

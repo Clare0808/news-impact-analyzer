@@ -1,3 +1,4 @@
+from pathlib import Path
 from urllib.parse import urljoin
 import re
 import requests
@@ -236,4 +237,4 @@ for category_name, subcategories in CATEGORY.items():
             curr_page += 1
 
 df = pd.DataFrame(clean_data_list, columns=["Source", "Category", "SubCategory", "Url", "Header", "CreateTime", "Content"])
-df.to_csv("./result/EDN_news.csv", index=False, encoding="utf-8", mode="w", header=True)
+df.to_csv(Path(__file__).resolve().parents[1] / "result" / "EDN_news.csv", index=False, encoding="utf-8")

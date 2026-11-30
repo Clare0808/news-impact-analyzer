@@ -1,6 +1,8 @@
 # 新聞爬蟲
 
-爬取四家大型新聞公司所發布之新聞內容。
+FinSight 財經新聞專題。`frontend/` 是 Vue 網頁，`backend/` 是 FastAPI 與 Azure NLP 服務。四支爬蟲位於 `backend/crawlers/`，原始新聞 CSV 位於 `backend/result/`。
+
+請見[後端啟動與 Azure 設定](backend/README.md)和[前端啟動](frontend/README.md)。
 
 
 ## 新聞公司代號對照

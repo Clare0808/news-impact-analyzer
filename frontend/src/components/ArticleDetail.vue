@@ -1,9 +1,9 @@
 <script setup>
 import { nextTick, ref, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
+import ArticleAnalysis from "./ArticleAnalysis.vue";
 import {
   companyById,
-  sentimentLabels,
   shortDate,
 } from "../services/newsService.js";
 import { useWorkspace } from "../composables/useWorkspace.js";
@@ -11,6 +11,7 @@ const props = defineProps({ article: { type: Object, default: null } });
 const emit = defineEmits(["close"]);
 const dialog = ref(null);
 const tab = ref("summary");
+const analysis = ref(null);
 const { toggleSaved, isSaved } = useWorkspace();
 function moveTab(event) {
   const tabs = ["summary", "content", "analysis"];
@@ -28,6 +29,7 @@ function moveTab(event) {
 watch(
   () => props.article,
   async (value) => {
+    analysis.value = null;
     if (value) {
       tab.value = "summary";
       await nextTick();
@@ -52,7 +54,7 @@ watch(
     <template v-if="article">
       <div class="dialog-header">
         <span class="eyebrow"
-          >NEWS READER <span class="inline-demo">分析示範</span></span
+          >NEWS READER <span v-if="analysis" class="inline-demo">Azure 分析</span></span
         ><button
           class="icon-button"
           type="button"
@@ -112,6 +114,7 @@ watch(
         </button>
       </div>
       <div
+        v-if="tab !== 'analysis'"
         :id="`reader-panel-${tab}`"
         class="reader-content"
         role="tabpanel"
@@ -122,13 +125,14 @@ watch(
           ><div class="section-label">
             <AppIcon name="spark" :size="17" />值得關注的重點
           </div>
-          <ol class="summary-list">
+          <p v-if="analysis?.summary" class="reader-paragraph">{{ analysis.summary }}</p>
+          <ol v-else class="summary-list">
             <li v-for="(sentence, index) in article.summary" :key="index">
               {{ sentence }}
             </li>
           </ol>
-          <p class="reader-footnote">
-            重點句為前端展示，尚未連接摘要模型。
+          <p v-if="!analysis?.summary" class="reader-footnote">
+            目前顯示展示用重點句，可在 NLP 分析產生 AI 摘要。
           </p></template
         >
         <template v-else-if="tab === 'content'"
@@ -145,26 +149,19 @@ watch(
             {{ paragraph }}
           </p></template
         >
-        <template v-else
-          ><div class="analysis-row">
-            <strong>文字情緒</strong
-            ><span class="sentiment-pill" :class="article.sentiment"
-              ><span></span>{{ sentimentLabels[article.sentiment] }}</span
-            >
-          </div>
+      </div>
+      <div
+        v-show="tab === 'analysis'"
+        id="reader-panel-analysis"
+        class="reader-content"
+        role="tabpanel"
+        aria-labelledby="reader-tab-analysis"
+        tabindex="0"
+      >
+        <ArticleAnalysis :key="article.id" :article="article" @analyzed="analysis = $event" />
+        <template v-if="article.companyIds?.length">
           <div class="analysis-row">
-            <strong>關鍵詞</strong>
-            <div class="article-tags">
-              <span
-                v-for="word in article.keywords"
-                :key="word"
-                class="keyword-tag"
-                >{{ word }}</span
-              >
-            </div>
-          </div>
-          <div class="analysis-row">
-            <strong>相關公司</strong>
+            <strong>相關公司（展示標籤）</strong>
             <div class="article-tags">
               <RouterLink
                 v-for="id in article.companyIds"
@@ -172,16 +169,10 @@ watch(
                 :to="{ path: '/companies', query: { company: id } }"
                 class="company-link"
                 @click="dialog.close()"
-                >{{ companyById(id)?.name }}</RouterLink
-              ><span v-if="!article.companyIds.length" class="muted"
-                >此展示樣本未標記公司</span
-              >
+                >{{ companyById(id)?.name }}</RouterLink>
             </div>
           </div>
-          <p class="reader-footnote">
-            情緒、關鍵詞與公司標籤皆為展示配置，並非模型判斷或股價預測。
-          </p></template
-        >
+        </template>
       </div>
     </template>
   </dialog>
