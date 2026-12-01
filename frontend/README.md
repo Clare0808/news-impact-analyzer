@@ -1,6 +1,6 @@
 # FinSight 財經觀測前端
 
-Vue 3、Vue Router 與 Vite 製作的期末專題前端。瀏覽樣本新聞可獨立執行。新聞詳情的 **NLP 分析** 分頁需要啟動 [FinSight 後端](../backend/README.md)。
+Vue 3、Vue Router 與 Vite 製作的期末專題前端。瀏覽臺灣新聞樣本可獨立執行。CNBC 英文新聞和新聞詳情的 **NLP 分析** 分頁需要啟動 [FinSight 後端](../backend/README.md)。
 
 ## 本機啟動
 
@@ -52,7 +52,7 @@ npm run preview
 | `src/composables/useWorkspace.js` | 收藏、選取文章與提示訊息狀態 |
 | `src/data/news.json` | 靜態展示樣本 |
 
-`getNews()` 回傳展示資料，用於清單、公司頁與統計。讀者在詳情中按下 **使用 Azure 分析這篇新聞** 時，由 `newsService.js` 呼叫後端，呈現該篇新聞的 Azure 分析結果。Vite 會把 `/api` 轉送到 `127.0.0.1:8000`。
+`getNews()` 回傳臺灣新聞展示資料，用於清單、公司頁與統計。新聞探索及收藏透過後端補上 CNBC 清單，開啟新聞時載入完整內文。讀者在詳情中按下 **使用 Azure 分析這篇新聞** 時，由 `newsService.js` 呼叫後端。英文文章會另外顯示繁體中文標題及內文。Vite 會把 `/api` 轉送到 `127.0.0.1:8000`。
 
 主要文章格式：
 

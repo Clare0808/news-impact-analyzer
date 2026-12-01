@@ -21,7 +21,7 @@ Copy-Item backend/.env.example backend/.env
 | Azure Speech | `AZURE_SPEECH_KEY`、`AZURE_SPEECH_REGION` |
 | 中文文字雲 | `WORD_CLOUD_FONT` 可指定繁中文字型。預設嘗試 Windows 微軟正黑體或 Linux 的 Noto Sans CJK。 |
 
-開啟 `http://127.0.0.1:8000/docs` 可以送出英文新聞測試。前端執行 `npm run dev` 後，開啟任一新聞的 **NLP 分析** 分頁，即可從既有新聞樣本送出 Azure 分析。正式架站時，請讓網站同一個網域的 `/api` 路徑轉送到後端。Linux 主機可安裝 `fonts-noto-cjk` 或提供繁中字型檔。
+開啟 `http://127.0.0.1:8000/docs` 可以送出英文新聞測試。前端執行 `npm run dev` 後，也可在 **新聞探索** 選擇 CNBC，打開英文文章的 **NLP 分析** 分頁測試。正式架站時，請讓網站同一個網域的 `/api` 路徑轉送到後端。Linux 主機可安裝 `fonts-noto-cjk` 或提供繁中字型檔。
 
 ## API
 
@@ -58,3 +58,9 @@ Copy-Item backend/.env.example backend/.env
 ## 更新爬蟲資料
 
 安裝 `backend/crawlers/requirements.txt` 後，可從專案根目錄執行各支爬蟲，例如 `python backend/crawlers/CNA_crawler.py`。執行會更新 `backend/result/` 中對應來源的 CSV。新聞 API 會在檔案更新後讀取新資料。
+
+CNBC 小量測試可指定另外的輸出檔，保留專案的原始 CSV。
+
+```powershell
+python backend/crawlers/CNBC_crawler.py --pages 1 --limit 3 --output CNBC_smoke.csv
+```

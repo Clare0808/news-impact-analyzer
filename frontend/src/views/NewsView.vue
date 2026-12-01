@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AppIcon from "../components/AppIcon.vue";
 import NewsCard from "../components/NewsCard.vue";
@@ -14,14 +14,17 @@ import { useWorkspace, notify } from "../composables/useWorkspace.js";
 const props = defineProps({ savedOnly: Boolean });
 const route = useRoute();
 const router = useRouter();
-const { articles, savedIds } = useWorkspace();
+const { catalog, cnbcStatus, loadCnbcNews, savedIds } = useWorkspace();
+const newsSources = [...sources, "CNBC"];
+const newsCategories = [...categories, "科技"];
+onMounted(loadCnbcNews);
 const page = ref(1);
 const pageSize = 6;
 const value = (key) =>
   typeof route.query[key] === "string" ? route.query[key] : "";
 const query = computed(() => value("q"));
 const category = computed(() =>
-  categories.includes(value("category")) ? value("category") : "全部新聞"
+  newsCategories.includes(value("category")) ? value("category") : "全部新聞"
 );
 function setFilter(key, next) {
   const updated = { ...route.query };
@@ -40,10 +43,11 @@ function clearDates() {
 }
 const filtered = computed(() => {
   const needle = query.value.trim().toLocaleLowerCase();
-  return articles
+  return catalog.value
     .filter((article) => {
       const text = [
         article.title,
+        article.excerpt,
         article.content,
         ...article.keywords,
         ...article.companyIds.map(
@@ -72,6 +76,11 @@ const filtered = computed(() => {
 });
 const pages = computed(() =>
   Math.max(1, Math.ceil(filtered.value.length / pageSize))
+);
+const pageNumbers = computed(() =>
+  [...new Set([1, page.value - 1, page.value, page.value + 1, pages.value])]
+    .filter((number) => number > 0 && number <= pages.value)
+    .sort((a, b) => a - b)
 );
 const visible = computed(() =>
   filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize)
@@ -129,7 +138,7 @@ function download() {
             @change="setFilter('source', $event.target.value)"
           >
             <option value="">所有來源</option>
-            <option v-for="source in sources" :key="source" :value="source">
+            <option v-for="source in newsSources" :key="source" :value="source">
               {{ source }}
             </option></select
           ><AppIcon name="down" :size="14" /></label
@@ -163,7 +172,6 @@ function download() {
                 type="date"
                 :value="value('to')"
                 @change="setFilter('to', $event.target.value)" /></label
-            ><span class="muted">樣本期間：11/17–11/21</span
             ><button class="text-link" type="button" @click="clearDates">
               清除日期
             </button>
@@ -173,7 +181,7 @@ function download() {
     </div>
     <div class="category-tabs" aria-label="新聞主題">
       <button
-        v-for="item in categories"
+        v-for="item in newsCategories"
         :key="item"
         type="button"
         :class="{ active: category === item }"
@@ -225,13 +233,18 @@ function download() {
         </button>
       </div>
     </div>
+    <p v-if="cnbcStatus === 'loading'" class="below-note" role="status">正在載入 CNBC 新聞…</p>
+    <div v-else-if="cnbcStatus === 'error'" class="below-note">
+      <span role="alert">目前無法載入 CNBC 新聞。</span>
+      <button class="button" type="button" @click="loadCnbcNews">重試</button>
+    </div>
     <div class="article-grid news-results" aria-live="polite">
       <NewsCard
         v-for="article in visible"
         :key="article.id"
         :article="article"
       />
-      <div v-if="!visible.length" class="empty-state">
+      <div v-if="!visible.length && cnbcStatus === 'loaded'" class="empty-state">
         <AppIcon
           :name="savedOnly && !savedIds.length ? 'bookmark' : 'search'"
           :size="30"
@@ -277,7 +290,7 @@ function download() {
         >
           <AppIcon name="chevron" :size="16" /></button
         ><button
-          v-for="number in pages"
+          v-for="number in pageNumbers"
           :key="number"
           class="page-button"
           :class="{ active: page === number }"
@@ -303,7 +316,7 @@ function download() {
     {{
       savedOnly
         ? "收藏僅儲存在此瀏覽器。"
-        : "目前顯示 24 篇展示樣本，並非即時新聞。"
-    }}情緒與標籤為分析示範。
+        : "收錄 CNBC 英文新聞與臺灣新聞展示樣本。"
+    }}可在新聞詳情執行 Azure 分析。
   </p>
 </template>

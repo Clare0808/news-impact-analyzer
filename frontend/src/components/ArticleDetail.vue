@@ -1,9 +1,10 @@
 <script setup>
-import { nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
 import ArticleAnalysis from "./ArticleAnalysis.vue";
 import {
   companyById,
+  getArticleContent,
   shortDate,
 } from "../services/newsService.js";
 import { useWorkspace } from "../composables/useWorkspace.js";
@@ -12,7 +13,28 @@ const emit = defineEmits(["close"]);
 const dialog = ref(null);
 const tab = ref("summary");
 const analysis = ref(null);
+const articleBody = ref("");
+const contentError = ref("");
+const readerArticle = computed(() =>
+  articleBody.value ? { ...props.article, content: articleBody.value } : props.article
+);
+let contentRequest;
 const { toggleSaved, isSaved } = useWorkspace();
+
+async function loadContent() {
+  const controller = new AbortController();
+  contentRequest?.abort();
+  contentRequest = controller;
+  contentError.value = "";
+  try {
+    const content = await getArticleContent(props.article.id, controller.signal);
+    if (!controller.signal.aborted) articleBody.value = content;
+  } catch (error) {
+    if (!controller.signal.aborted) contentError.value = error.message;
+  }
+}
+
+onBeforeUnmount(() => contentRequest?.abort());
 function moveTab(event) {
   const tabs = ["summary", "content", "analysis"];
   const index = tabs.indexOf(tab.value);
@@ -29,11 +51,15 @@ function moveTab(event) {
 watch(
   () => props.article,
   async (value) => {
+    contentRequest?.abort();
     analysis.value = null;
+    articleBody.value = "";
+    contentError.value = "";
     if (value) {
       tab.value = "summary";
+      if (!value.content) void loadContent();
       await nextTick();
-      if (!dialog.value.open) dialog.value.showModal();
+      if (props.article === value && !dialog.value.open) dialog.value.showModal();
     } else if (dialog.value?.open) dialog.value.close();
   }
 );
@@ -68,7 +94,7 @@ watch(
         <span class="source-label">{{ article.source }}</span
         ><span>·</span
         ><time :datetime="article.publishedAt"
-          >2026/{{ shortDate(article.publishedAt, true) }}</time
+          >{{ article.publishedAt.slice(0, 4) }}/{{ shortDate(article.publishedAt, true) }}</time
         ><span class="category-label">{{ article.category }}</span>
       </div>
       <h2 id="article-detail-title">{{ article.title }}</h2>
@@ -113,8 +139,13 @@ watch(
           {{ item.label }}
         </button>
       </div>
+      <div v-if="!readerArticle.content" class="reader-content">
+        <p v-if="contentError" role="alert">{{ contentError }}</p>
+        <button v-if="contentError" type="button" class="button" @click="loadContent">重試</button>
+        <p v-else role="status">正在載入新聞內文…</p>
+      </div>
       <div
-        v-if="tab !== 'analysis'"
+        v-if="readerArticle.content && tab !== 'analysis'"
         :id="`reader-panel-${tab}`"
         class="reader-content"
         role="tabpanel"
@@ -126,13 +157,15 @@ watch(
             <AppIcon name="spark" :size="17" />值得關注的重點
           </div>
           <p v-if="analysis?.summary" class="reader-paragraph">{{ analysis.summary }}</p>
-          <ol v-else class="summary-list">
+          <ol v-else-if="article.summary.length" class="summary-list">
             <li v-for="(sentence, index) in article.summary" :key="index">
               {{ sentence }}
             </li>
           </ol>
           <p v-if="!analysis?.summary" class="reader-footnote">
-            目前顯示展示用重點句，可在 NLP 分析產生 AI 摘要。
+            {{ article.summary.length
+              ? "目前顯示展示用重點句，可在 NLP 分析產生 AI 摘要。"
+              : "在 NLP 分析分頁可產生這篇新聞的中文摘要。" }}
           </p></template
         >
         <template v-else-if="tab === 'content'"
@@ -140,7 +173,7 @@ watch(
             這筆來源資料可能只有截斷摘要，完整內容請前往原文。
           </div>
           <p
-            v-for="(paragraph, index) in article.content
+            v-for="(paragraph, index) in readerArticle.content
               .split(/\n+/)
               .filter(Boolean)"
             :key="index"
@@ -151,6 +184,7 @@ watch(
         >
       </div>
       <div
+        v-if="readerArticle.content"
         v-show="tab === 'analysis'"
         id="reader-panel-analysis"
         class="reader-content"
@@ -158,7 +192,7 @@ watch(
         aria-labelledby="reader-tab-analysis"
         tabindex="0"
       >
-        <ArticleAnalysis :key="article.id" :article="article" @analyzed="analysis = $event" />
+        <ArticleAnalysis :key="article.id" :article="readerArticle" @analyzed="analysis = $event" />
         <template v-if="article.companyIds?.length">
           <div class="analysis-row">
             <strong>相關公司（展示標籤）</strong>

@@ -1,5 +1,5 @@
 import { computed, ref } from "vue";
-import { getNews } from "../services/newsService.js";
+import { getCnbcNews, getNews } from "../services/newsService.js";
 
 function readSaved() {
   try {
@@ -13,8 +13,10 @@ function readSaved() {
 }
 
 const articles = getNews();
-const validIds = new Set(articles.map((article) => article.id));
-const savedIds = ref(readSaved().filter((id) => validIds.has(id)));
+const cnbcArticles = ref([]);
+const catalog = computed(() => [...articles, ...cnbcArticles.value]);
+const cnbcStatus = ref("idle");
+const savedIds = ref(readSaved());
 const selectedArticle = ref(null);
 const toast = ref("");
 let toastTimer;
@@ -42,11 +44,23 @@ export function useWorkspace() {
   }
   return {
     articles,
+    catalog,
+    cnbcStatus,
+    async loadCnbcNews() {
+      if (cnbcStatus.value === "loading" || cnbcStatus.value === "loaded") return;
+      cnbcStatus.value = "loading";
+      try {
+        cnbcArticles.value = await getCnbcNews();
+        cnbcStatus.value = "loaded";
+      } catch {
+        cnbcStatus.value = "error";
+      }
+    },
     savedIds,
     selectedArticle,
     toast,
     savedArticles: computed(() =>
-      articles.filter((article) => savedIds.value.includes(article.id))
+      catalog.value.filter((article) => savedIds.value.includes(article.id))
     ),
     isSaved: (id) => savedIds.value.includes(id),
     toggleSaved,

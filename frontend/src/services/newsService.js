@@ -5,15 +5,10 @@ export function getNews() {
   return articles;
 }
 
-async function postToBackend(path, payload, signal) {
+async function requestBackend(path, options) {
   let response;
   try {
-    response = await fetch(`/api/${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      signal,
-    });
+    response = await fetch(`/api/${path}`, options);
   } catch (error) {
     if (error.name === "AbortError") throw error;
     throw new Error("無法連線至 FinSight 後端，請稍後再試。");
@@ -23,6 +18,44 @@ async function postToBackend(path, payload, signal) {
     throw new Error(body?.detail || "FinSight 後端暫時無法完成要求。");
   }
   return response;
+}
+
+function postToBackend(path, payload, signal) {
+  return requestBackend(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal,
+  });
+}
+
+export async function getCnbcNews() {
+  const items = [];
+  const limit = 100;
+  let total = 0;
+  do {
+    const params = new URLSearchParams({ source: "CNBC", limit, offset: items.length });
+    const response = await requestBackend(`news?${params}`);
+    const page = await response.json();
+    items.push(...page.items);
+    total = page.total;
+    if (!page.items.length) break;
+  } while (items.length < total);
+
+  return items.map((item) => ({
+    ...item,
+    category: item.category === "Tech" ? "科技" : item.category,
+    sourceLanguage: "en",
+    keywords: [],
+    companyIds: [],
+    summary: [],
+  }));
+}
+
+export async function getArticleContent(id, signal) {
+  const response = await requestBackend(`news/${encodeURIComponent(id)}`, { signal });
+  const article = await response.json();
+  return article.content;
 }
 
 export async function analyzeArticle(article, signal) {
@@ -136,6 +169,7 @@ export function exportNews(items) {
     if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
     return `"${text.replaceAll('"', '""')}"`;
   };
+  const hasCnbcNews = items.some((item) => item.source === "CNBC");
   const rows = [
     [
       "標題",
@@ -164,7 +198,7 @@ export function exportNews(items) {
   );
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "FinSight-新聞整理-示範資料.csv";
+  anchor.download = hasCnbcNews ? "FinSight-新聞整理.csv" : "FinSight-新聞整理-示範資料.csv";
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

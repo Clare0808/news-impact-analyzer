@@ -190,10 +190,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", keyboardSearch));
     <div class="help-note">
       <AppIcon name="layers" />
       <div>
-        <strong>目前為前端展示模式</strong>
+        <strong>新聞資料與分析</strong>
         <p>
-          收錄既有 CSV 的 24 篇新聞樣本，日期為
-          2026/11/17–11/21。公司標籤、情緒、關鍵詞與重點句均供前端展示。
+          新聞探索收錄 CNBC 英文新聞與臺灣新聞展示樣本。可在新聞詳情的 NLP 分頁使用 Azure 分析。
         </p>
       </div>
     </div>

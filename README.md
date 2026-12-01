@@ -1,6 +1,6 @@
 # 新聞爬蟲
 
-FinSight 財經新聞專題。`frontend/` 是 Vue 網頁，`backend/` 是 FastAPI 與 Azure NLP 服務。四支爬蟲位於 `backend/crawlers/`，原始新聞 CSV 位於 `backend/result/`。
+FinSight 財經新聞專題。`frontend/` 是 Vue 網頁，`backend/` 是 FastAPI 與 Azure NLP 服務。五支爬蟲位於 `backend/crawlers/`，原始新聞 CSV 位於 `backend/result/`。
 
 請見[後端啟動與 Azure 設定](backend/README.md)和[前端啟動](frontend/README.md)。
 
@@ -12,6 +12,7 @@ FinSight 財經新聞專題。`frontend/` 是 Vue 網頁，`backend/` 是 FastAP
 | CTEE | 工商時報 |
 | EDN | 經濟日報 |
 | Wealth | 財訊 |
+| CNBC | CNBC |
 
 
 ## 新聞資料欄位
@@ -28,6 +29,11 @@ FinSight 財經新聞專題。`frontend/` 是 Vue 網頁，`backend/` 是 FastAP
 
 
 ## 爬取策略與限制
+
+### CNBC
+
+* 抓取 CNBC 科技新聞，每次預設抓取最多十頁。
+* 可用 `--pages`、`--limit` 和 `--offset` 控制範圍。預設將有本文的文章寫入 `backend/result/CNBC_news.csv`。
 
 不同新聞網站之新聞公告數量、追溯日期亦不同。
 

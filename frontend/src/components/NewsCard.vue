@@ -8,6 +8,7 @@ import {
 import { useWorkspace } from "../composables/useWorkspace.js";
 defineProps({ article: { type: Object, required: true }, compact: Boolean });
 const { isSaved, toggleSaved, openArticle } = useWorkspace();
+const sourceColors = { 中央社: "source-cna", 工商時報: "source-ctee", 經濟日報: "source-edn", 財訊: "source-wealth" };
 </script>
 
 <template>
@@ -17,15 +18,7 @@ const { isSaved, toggleSaved, openArticle } = useWorkspace();
         <span class="source-label"
           ><span
             class="source-square"
-            :class="
-              article.source === '中央社'
-                ? 'source-cna'
-                : article.source === '工商時報'
-                ? 'source-ctee'
-                : article.source === '經濟日報'
-                ? 'source-edn'
-                : 'source-wealth'
-            "
+            :class="sourceColors[article.source]"
           ></span
           >{{ article.source }}</span
         ><span class="meta-dot">·</span
@@ -46,7 +39,7 @@ const { isSaved, toggleSaved, openArticle } = useWorkspace();
       <p v-if="!compact" class="article-excerpt">{{ article.excerpt }}</p>
       <div class="article-bottom">
         <div class="article-tags">
-          <span class="sentiment-pill" :class="article.sentiment"
+          <span v-if="article.sentiment" class="sentiment-pill" :class="article.sentiment"
             ><span></span>{{ sentimentLabels[article.sentiment] }}</span
           ><span
             v-for="keyword in article.keywords.slice(0, compact ? 2 : 3)"
