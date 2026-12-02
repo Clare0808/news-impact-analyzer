@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
 import NewsCard from "../components/NewsCard.vue";
 import SentimentChart from "../components/SentimentChart.vue";
 import { notify, useWorkspace } from "../composables/useWorkspace.js";
@@ -11,8 +11,11 @@ import {
 } from "../services/newsService.js";
 import AppIcon from "../components/AppIcon.vue";
 
-const { articles, savedIds } = useWorkspace();
-const latest = articles.slice(0, 3);
+const { articles, catalog, loadCnbcNews, openArticle } = useWorkspace();
+const latest = computed(() => [...catalog.value]
+  .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 4));
+const lead = computed(() => latest.value[0]);
+onMounted(loadCnbcNews);
 const firstDate = articles.at(-1)?.publishedAt;
 const lastDate = articles[0]?.publishedAt;
 const keywordCounts = computed(() => {
@@ -36,81 +39,66 @@ function download() {
 </script>
 
 <template>
-  <section class="overview-hero" aria-labelledby="overview-title">
-    <h1 id="overview-title">財經新聞總覽</h1>
-    <p v-if="firstDate && lastDate">
-      新聞樣本 <time :datetime="firstDate">{{ firstDate.slice(0, 4) }}/{{ shortDate(firstDate) }}</time> —
-      <time :datetime="lastDate">{{ shortDate(lastDate) }}</time>
-    </p>
-    <RouterLink to="/news" class="button primary">探索新聞</RouterLink>
+  <header class="page-heading overview-heading">
+    <h1>財經新聞總覽</h1>
+    <RouterLink to="/news" class="text-link">探索全部新聞<AppIcon name="chevron" :size="15" /></RouterLink>
+  </header>
+  <section v-if="lead" class="front-page" aria-label="近期收錄新聞">
+    <article class="lead-story">
+      <div class="lead-meta">
+        <strong>{{ lead.source }}</strong>
+        <time :datetime="lead.publishedAt">{{ shortDate(lead.publishedAt, true) }}</time>
+        <span>{{ lead.category }}</span>
+      </div>
+      <h2 :lang="lead.sourceLanguage">{{ lead.title }}</h2>
+      <p class="article-excerpt">{{ lead.excerpt }}</p>
+      <div class="lead-actions">
+        <button class="button primary" type="button" @click="openArticle(lead)">閱讀新聞<AppIcon name="chevron" :size="16" /></button>
+        <button class="button" type="button" @click="openArticle(lead, 'analysis')">NLP 分析</button>
+      </div>
+    </article>
+    <div class="panel latest-panel">
+      <div class="panel-heading"><h2>更多近期報導</h2></div>
+      <NewsCard v-for="article in latest.slice(1)" :key="article.id" :article="article" compact />
+    </div>
   </section>
 
-  <dl class="overview-stats" aria-label="展示資料總覽">
-    <div>
-      <dt>新聞樣本</dt>
-      <dd>{{ articles.length }} <small>篇</small></dd>
-    </div>
-    <div>
-      <dt>新聞來源</dt>
-      <dd>{{ sources.length }} <small>家</small></dd>
-    </div>
-    <div>
-      <dt>觀測公司</dt>
-      <dd>{{ companies.length }} <small>家</small></dd>
-    </div>
-    <div>
-      <dt>我的收藏</dt>
-      <dd>{{ savedIds.length }} <small>篇</small></dd>
-    </div>
-  </dl>
-
-  <section class="overview-section" aria-labelledby="latest-title">
+  <section class="overview-section" aria-labelledby="sample-heading">
     <div class="section-heading">
-      <h2 id="latest-title">最新新聞</h2>
-      <div class="section-actions">
-        <button class="text-link" type="button" @click="download">
-          <AppIcon name="download" :size="16" />匯出整理
-        </button>
-        <RouterLink to="/news" class="text-link">查看全部</RouterLink>
+      <div>
+        <h2 id="sample-heading">臺灣新聞樣本</h2>
+        <p class="section-caption">{{ articles.length }} 篇新聞 · {{ sources.length }} 家媒體<span v-if="firstDate && lastDate"> · {{ shortDate(firstDate) }}–{{ shortDate(lastDate) }}</span></p>
       </div>
+      <button class="text-link" type="button" @click="download"><AppIcon name="download" :size="16" />匯出樣本</button>
     </div>
-    <div class="article-grid">
-      <NewsCard
-        v-for="article in latest"
-        :key="article.id"
-        :article="article"
-      />
+    <div class="overview-analysis">
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>新聞情緒分布</h2>
+          <span class="panel-subtitle">依展示標籤統計</span>
+        </div>
+        <SentimentChart :articles="articles" />
+      </section>
+      <section class="panel topics-panel">
+        <div class="panel-heading">
+          <h2>熱門關鍵詞</h2>
+          <RouterLink to="/insights" class="text-link">查看統計</RouterLink>
+        </div>
+        <RouterLink
+          v-for="[word, count] in keywordCounts"
+          :key="word"
+          :to="{ path: '/news', query: { q: word } }"
+          class="topic-row"
+        >
+          <strong>{{ word }}</strong>
+          <span class="topic-meter" aria-hidden="true">
+            <i :style="{ width: `${(count / keywordCounts[0][1]) * 100}%` }"></i>
+          </span>
+          <span class="topic-count">{{ count }} 篇</span>
+        </RouterLink>
+      </section>
     </div>
   </section>
-
-  <div class="overview-analysis">
-    <section class="panel">
-      <div class="panel-heading">
-        <h2>新聞情緒分布</h2>
-        <span class="tiny-demo">示範</span>
-      </div>
-      <SentimentChart :articles="articles" />
-    </section>
-    <section class="panel topics-panel">
-      <div class="panel-heading">
-        <h2>熱門關鍵詞</h2>
-        <RouterLink to="/insights" class="text-link">查看分析</RouterLink>
-      </div>
-      <RouterLink
-        v-for="[word, count] in keywordCounts"
-        :key="word"
-        :to="{ path: '/news', query: { q: word } }"
-        class="topic-row"
-      >
-        <strong>{{ word }}</strong>
-        <span class="topic-meter" aria-hidden="true">
-          <i :style="{ width: `${(count / keywordCounts[0][1]) * 100}%` }"></i>
-        </span>
-        <span class="topic-count">{{ count }} 篇</span>
-      </RouterLink>
-      <p class="panel-footnote">依展示關鍵詞標籤統計</p>
-    </section>
-  </div>
 
   <section class="overview-section" aria-labelledby="company-title">
     <div class="section-heading">

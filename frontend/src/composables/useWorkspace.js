@@ -18,6 +18,7 @@ const catalog = computed(() => [...articles, ...cnbcArticles.value]);
 const cnbcStatus = ref("idle");
 const savedIds = ref(readSaved());
 const selectedArticle = ref(null);
+const readerTab = ref("reading");
 const toast = ref("");
 let toastTimer;
 
@@ -58,13 +59,15 @@ export function useWorkspace() {
     },
     savedIds,
     selectedArticle,
+    readerTab,
     toast,
     savedArticles: computed(() =>
       catalog.value.filter((article) => savedIds.value.includes(article.id))
     ),
     isSaved: (id) => savedIds.value.includes(id),
     toggleSaved,
-    openArticle: (article) => {
+    openArticle: (article, tab = "reading") => {
+      readerTab.value = tab;
       selectedArticle.value = article;
     },
     closeArticle: () => {

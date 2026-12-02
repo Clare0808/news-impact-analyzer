@@ -1,19 +1,24 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from "vue";
+import AppIcon from "./AppIcon.vue";
 import { analyzeArticle, fetchSpeech, fetchWordCloud, sentimentLabels } from "../services/newsService.js";
 
 const props = defineProps({ article: { type: Object, required: true } });
-const emit = defineEmits(["analyzed"]);
+const emit = defineEmits(["analyzed", "read-translation"]);
 const result = ref(null);
 const busy = ref(false);
 const error = ref("");
 const cloudUrl = ref("");
-const cloudStatus = ref("");
+const cloudBusy = ref(false);
+const cloudError = ref("");
 const audioUrl = ref("");
 const speechBusy = ref(false);
 const speechError = ref("");
 const controller = new AbortController();
-const entityLabels = { person: "人", event: "事", time: "時", place: "地", thing: "物" };
+const entityLabels = { person: "人物", event: "事件", time: "時間", place: "地點", thing: "事物" };
+const entityGroups = computed(() => Object.entries(entityLabels)
+  .map(([key, label]) => ({ key, label, items: result.value.entities.filter(item => item.category === key) }))
+  .filter(group => group.items.length));
 const directionLabels = { up: "上漲", down: "下跌", mixed: "多空因素並存", unclear: "走勢待觀察" };
 const narration = computed(() => {
   if (!result.value) return "";
@@ -42,18 +47,21 @@ async function runAnalysis() {
     busy.value = false;
   }
 
-  if (!Object.keys(result.value.frequencies).length) return;
-  cloudStatus.value = "正在產生文字雲…";
-  try {
-    const image = await fetchWordCloud(result.value.frequencies, controller.signal);
-    if (controller.signal.aborted) return;
-    cloudUrl.value = URL.createObjectURL(image);
-    cloudStatus.value = "";
-  } catch (failure) {
-    if (!controller.signal.aborted) cloudStatus.value = failure.message;
-  }
+  if (Object.keys(result.value.frequencies).length) void loadCloud();
 }
 
+async function loadCloud() {
+  cloudBusy.value = true;
+  cloudError.value = "";
+  try {
+    const image = await fetchWordCloud(result.value.frequencies, controller.signal);
+    if (!controller.signal.aborted) cloudUrl.value = URL.createObjectURL(image);
+  } catch (failure) {
+    if (!controller.signal.aborted) cloudError.value = failure.message;
+  } finally {
+    cloudBusy.value = false;
+  }
+}
 async function makeAudio() {
   speechBusy.value = true;
   speechError.value = "";
@@ -70,82 +78,96 @@ async function makeAudio() {
 </script>
 
 <template>
-  <section v-if="!result" :aria-busy="busy">
-    <button class="button analysis-button" type="button" :aria-disabled="busy" @click="!busy && runAnalysis()">
-      {{ busy ? "正在分析新聞…" : "使用 Azure 分析這篇新聞" }}
+  <section v-if="!result" class="analysis-start">
+    <h3>分析這篇新聞</h3>
+    <p>產生中文摘要、文字情緒、人事時地物、文字雲與市場觀察。外語報導可翻成繁體中文，分析後也可聆聽中文語音。</p>
+    <button class="button primary" type="button" :aria-disabled="busy" @click="!busy && runAnalysis()">
+      {{ busy ? "正在分析…" : error ? "重新分析" : "開始 Azure 分析" }}
     </button>
-    <p v-if="busy" class="reader-footnote" role="status">正在擷取關鍵資訊並比對新聞原句。</p>
-    <p v-if="error" class="reader-footnote" role="alert">{{ error }}</p>
+    <p v-if="busy" role="status">正在處理新聞內文…</p>
+    <p v-if="error" role="alert">{{ error }}</p>
   </section>
   <section v-else class="azure-analysis" aria-label="Azure 新聞分析">
-    <div class="analysis-row">
-      <strong>文字情緒</strong>
-      <span class="sentiment-pill" :class="result.sentiment">
-        <span></span>{{ sentimentLabels[result.sentiment] }}
-      </span>
-    </div>
-    <div v-for="(label, category) in entityLabels" :key="category" class="analysis-row">
-      <strong>{{ label }}</strong>
-      <div class="article-tags">
-        <span v-for="entity in result.entities.filter((item) => item.category === category)"
-          :key="entity.text" class="keyword-tag">{{ entity.text }}</span>
-        <span v-if="!result.entities.some((item) => item.category === category)" class="muted">未擷取到</span>
+    <p v-for="warning in result.warnings" :key="warning.feature" class="excerpt-notice" role="status">{{ warning.message }}</p>
+    <div v-if="result.summary || narration || result.translation?.text" class="reader-digest">
+      <h3 v-if="result.summary">中文摘要</h3>
+      <p v-if="result.summary">{{ result.summary }}</p>
+      <div class="analysis-tools">
+        <button v-if="narration && !audioUrl" class="button" type="button" :aria-disabled="speechBusy" @click="!speechBusy && makeAudio()">
+          {{ speechBusy ? "正在產生語音…" : result.summary ? "產生摘要語音" : "產生新聞語音" }}
+        </button>
+        <button v-if="result.translation?.text" class="text-link" type="button" @click="$emit('read-translation')">閱讀繁中譯文<AppIcon name="chevron" :size="14" /></button>
       </div>
+      <audio v-if="audioUrl" class="news-audio" :src="audioUrl" controls aria-label="新聞語音"></audio>
+      <p v-if="speechError" role="alert">{{ speechError }}</p>
     </div>
-    <section v-if="result.summary || result.observations.length" class="analysis-section">
-      <h3>市場影響與觀察重點</h3>
-      <p v-if="!result.observations.length" class="reader-footnote">目前的新聞內容不足以判斷價格影響。</p>
+    <section class="analysis-section">
+      <div class="analysis-heading"><h3>文字情緒</h3><span class="sentiment-pill" :class="result.sentiment"><span></span>{{ sentimentLabels[result.sentiment] }}</span></div>
+      <details v-if="result.sentences.length">
+        <summary>逐句情緒（{{ result.sentences.length }}）</summary>
+        <ul class="sentence-sentiment">
+          <li v-for="item in result.sentences" :key="item.id"><span class="sentiment-pill" :class="item.sentiment">{{ sentimentLabels[item.sentiment] }}</span><span>{{ item.text }}</span></li>
+        </ul>
+      </details>
+    </section>
+    <section class="analysis-section">
+      <h3>人事時地物</h3>
+      <dl v-if="entityGroups.length" class="entity-list">
+        <div v-for="group in entityGroups" :key="group.key">
+          <dt>{{ group.label }}</dt><dd class="article-tags"><span v-for="entity in group.items" :key="entity.text" class="keyword-tag">{{ entity.text }}</span></dd>
+        </div>
+      </dl>
+      <p v-else class="muted">本篇未擷取到實體。</p>
+    </section>
+    <section class="analysis-section">
+      <h3>關鍵詞與文字雲</h3>
+      <template v-if="Object.keys(result.frequencies).length">
+        <p v-if="cloudBusy" role="status">正在產生文字雲…</p>
+        <div v-if="cloudError"><p role="alert">{{ cloudError }}</p><button class="text-link" type="button" @click="loadCloud">重試文字雲</button></div>
+        <img v-if="cloudUrl" class="word-cloud" :src="cloudUrl" alt="依本篇新聞關鍵詞出現次數繪製的文字雲" width="800" height="420" />
+        <details><summary>查看關鍵詞次數</summary><div class="article-tags">
+          <span v-for="(count, term) in result.frequencies" :key="term" class="keyword-tag">{{ term }} × {{ count }}</span>
+        </div></details>
+      </template>
+      <p v-else class="muted">本篇沒有可用的關鍵詞。</p>
+    </section>
+    <section class="analysis-section">
+      <h3>市場觀察</h3>
+      <p v-if="!result.observations.length" class="muted">本篇沒有可呈現的市場觀察。</p>
       <article v-for="(item, index) in result.observations" :key="index" class="market-observation">
-        <strong>{{ item.target }} · {{ item.status === "reported" ? "報導所述" : "可能影響" }} · {{ directionLabels[item.direction] }}</strong>
+        <small>{{ item.status === "reported" ? "報導所述" : "可能影響" }}</small>
+        <h4>{{ item.target }} · {{ directionLabels[item.direction] }}</h4>
         <p>{{ item.explanation }}</p>
-        <blockquote>{{ item.quote }}</blockquote>
-        <p v-if="item.watch_for"><strong>可追蹤</strong> {{ item.watch_for }}</p>
+        <blockquote><strong>原文依據</strong>{{ item.quote }}</blockquote>
+        <p v-if="item.watch_for"><strong>後續觀察</strong> {{ item.watch_for }}</p>
       </article>
     </section>
-    <details v-if="result.translation" class="analysis-section">
-      <summary>繁體中文翻譯</summary>
-      <p v-if="result.translation.title"><strong>{{ result.translation.title }}</strong></p>
-      <p class="reader-paragraph translated-text">{{ result.translation.text }}</p>
-    </details>
-    <details v-if="result.sentences.length" class="analysis-section">
-      <summary>逐句情緒</summary>
-      <ul class="sentence-sentiment">
-        <li v-for="item in result.sentences" :key="item.id">
-          <strong>{{ sentimentLabels[item.sentiment] }}</strong> {{ item.text }}
-        </li>
-      </ul>
-    </details>
-    <section v-if="Object.keys(result.frequencies).length" class="analysis-section">
-      <h3>文字雲</h3>
-      <div class="article-tags">
-        <span v-for="(count, term) in result.frequencies" :key="term" class="keyword-tag">{{ term }} × {{ count }}</span>
-      </div>
-      <p v-if="cloudStatus" class="reader-footnote" role="status">{{ cloudStatus }}</p>
-      <img v-if="cloudUrl" class="word-cloud" :src="cloudUrl" alt="依上方關鍵詞出現次數繪製的文字雲" width="800" height="420">
-    </section>
-    <section v-if="narration" class="analysis-section">
-      <button v-if="!audioUrl" class="button analysis-button" type="button" :aria-disabled="speechBusy" @click="!speechBusy && makeAudio()">
-        {{ speechBusy ? "正在產生語音…" : result.summary ? "產生摘要語音" : "產生新聞語音" }}
-      </button>
-      <audio v-else class="news-audio" :src="audioUrl" controls aria-label="新聞語音"></audio>
-      <p v-if="speechError" class="reader-footnote" role="alert">{{ speechError }}</p>
-    </section>
-    <p v-for="warning in result.warnings" :key="warning.feature" class="reader-footnote" role="status">{{ warning.message }}</p>
   </section>
 </template>
 
 <style scoped>
-.analysis-button { min-height: 44px; }
-.analysis-button[aria-disabled="true"] { cursor: progress; }
-.analysis-section { margin-top: 20px; }
-.analysis-section h3 { margin: 0 0 10px; font-size: 1rem; }
-.analysis-section summary { min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 650; }
-.market-observation { padding: 12px; margin-bottom: 10px; background: var(--surface-soft); border-radius: 8px; overflow-wrap: anywhere; }
-.market-observation p { margin: 8px 0; }
-.market-observation blockquote { margin: 8px 0; padding-inline-start: 10px; border-inline-start: 3px solid var(--line); }
-.sentence-sentiment { padding-inline-start: 24px; }
-.sentence-sentiment li { margin-bottom: 8px; }
-.translated-text { white-space: pre-line; }
+.analysis-start { border-radius: 14px; padding: 22px; background: var(--surface-soft); }
+.analysis-start p, .analysis-section p { line-height: 1.8; color: var(--muted); font-size: .94rem; }
+.analysis-start p { margin: 8px 0 14px; }
+.analysis-start [role], .reader-digest [role] { margin: 10px 0 0; }
+button[aria-disabled="true"] { cursor: progress; opacity: .8; }
+.analysis-tools, .analysis-heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.reader-digest p + .analysis-tools { margin-top: 14px; }
+.analysis-section { padding-block: 20px; border-bottom: 1px solid var(--line); }
+.analysis-section:last-child { border: 0; }
+.analysis-section > h3 { margin-bottom: 10px; }
+.analysis-section summary { padding-block: 12px; color: var(--green); font-size: .9rem; }
+.entity-list { display: grid; gap: 10px; margin: 12px 0 0; }
+.entity-list > div { display: grid; grid-template-columns: 3em 1fr; align-items: baseline; gap: 12px; }
+.entity-list dt { color: var(--muted); font-size: .9rem; }
+.entity-list dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+.market-observation { padding: 16px; margin-top: 12px; background: var(--surface-soft); border-radius: 12px; overflow-wrap: anywhere; }
+.market-observation small { color: var(--green); }
+.market-observation h4 { margin: 4px 0 8px; font-size: 1rem; }
+.market-observation blockquote { margin: 12px 0; padding-left: 12px; border-left: 2px solid var(--sage); line-height: 1.65; }
+.market-observation blockquote strong { display: block; font-size: .8rem; color: var(--muted); }
+.sentence-sentiment { list-style: none; margin: 0; padding: 0; }
+.sentence-sentiment li { display: flex; gap: 9px; align-items: baseline; padding-block: 6px; line-height: 1.7; overflow-wrap: anywhere; }
 .word-cloud, .news-audio { display: block; margin-top: 10px; width: 100%; }
-.word-cloud { height: auto; border-radius: 8px; }
+.word-cloud { height: auto; border-radius: 10px; }
 </style>

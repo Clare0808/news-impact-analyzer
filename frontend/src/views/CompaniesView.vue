@@ -30,6 +30,7 @@ const sentiments = computed(() =>
 <template>
   <div class="page-heading">
     <h1>公司觀測</h1>
+    <p>依臺灣新聞樣本中的公司標籤整理</p>
   </div>
   <div class="company-grid">
     <button
