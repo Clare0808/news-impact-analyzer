@@ -28,8 +28,8 @@ const keywords = computed(() => {
 
 <template>
   <div class="page-heading">
-    <h1>NLP 分析</h1>
-    <p>展示樣本的情緒、關鍵詞與來源分布</p>
+    <h1>樣本統計</h1>
+    <p>{{ articles.length }} 篇臺灣新聞的展示標籤與來源分布</p>
   </div>
   <div class="insights-grid">
     <section class="panel">
@@ -86,7 +86,6 @@ const keywords = computed(() => {
           }}<span>{{ count }}</span></RouterLink
         >
       </div>
-      <p class="panel-footnote">依展示標籤統計，未連接關鍵詞擷取模型。</p>
     </section>
     <section class="panel">
       <div class="panel-heading">
@@ -115,5 +114,4 @@ const keywords = computed(() => {
       </div>
     </section>
   </div>
-  <p class="below-note">文字情緒不等同於股價方向；目前未提供行情預測。</p>
 </template>

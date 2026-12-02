@@ -9,7 +9,7 @@ const links = [
   { to: "/", label: "新聞總覽", icon: "grid" },
   { to: "/news", label: "新聞探索", icon: "news" },
   { to: "/companies", label: "公司觀測", icon: "building" },
-  { to: "/insights", label: "NLP 分析", icon: "chart" },
+  { to: "/insights", label: "樣本統計", icon: "chart" },
   { to: "/saved", label: "我的收藏", icon: "bookmark" },
 ];
 </script>

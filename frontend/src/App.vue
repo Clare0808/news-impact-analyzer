@@ -8,7 +8,7 @@ import { useWorkspace } from "./composables/useWorkspace.js";
 
 const route = useRoute();
 const router = useRouter();
-const { selectedArticle, closeArticle, toast } = useWorkspace();
+const { selectedArticle, readerTab, closeArticle, toast } = useWorkspace();
 const query = ref("");
 const searchInput = ref(null);
 const mobileDialog = ref(null);
@@ -50,7 +50,7 @@ function keyboardSearch(event) {
     !document.querySelector("dialog[open]")
   ) {
     event.preventDefault();
-    searchInput.value?.focus();
+    (document.getElementById("news-search") || searchInput.value)?.focus();
   }
 }
 watch(
@@ -83,13 +83,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", keyboardSearch));
   <a href="#main-content" class="skip-link">跳至主要內容</a>
   <div class="app-shell">
     <header class="site-header">
-      <div class="topbar">
+      <div class="topbar" :class="{ 'with-local-search': route.path === '/news' || route.path === '/saved' }">
         <RouterLink to="/" class="brand" aria-label="FinSight 財經觀測首頁">
           <img src="/favicon.svg" alt="" width="35" height="35" />
           <span>FinSight <small>財經觀測</small></span>
         </RouterLink>
         <SiteNav class="desktop-nav" />
-        <form class="global-search" role="search" @submit.prevent="search">
+        <form v-if="route.path !== '/news' && route.path !== '/saved'" class="global-search" role="search" @submit.prevent="search">
           <label for="global-search" class="sr-only">全站搜尋</label>
           <input
             id="global-search"
@@ -202,7 +202,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", keyboardSearch));
       關閉
     </button>
   </dialog>
-  <ArticleDetail :article="selectedArticle" @close="closeArticle" />
+  <ArticleDetail :article="selectedArticle" :initial-tab="readerTab" @close="closeArticle" />
   <Transition name="toast"
     ><div v-if="toast" class="toast-message" role="status">
       <AppIcon name="check" :size="18" />{{ toast }}

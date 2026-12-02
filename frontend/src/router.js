@@ -14,7 +14,7 @@ export default createRouter({
       component: CompaniesView,
       meta: { title: "公司觀測" },
     },
-    { path: "/insights", component: InsightsView, meta: { title: "NLP 分析" } },
+    { path: "/insights", component: InsightsView, meta: { title: "樣本統計" } },
     {
       path: "/saved",
       component: NewsView,

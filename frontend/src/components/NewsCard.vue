@@ -37,9 +37,10 @@ const sourceColors = { 中央社: "source-cna", 工商時報: "source-ctee", 經
         </button>
       </h3>
       <p v-if="!compact" class="article-excerpt">{{ article.excerpt }}</p>
-      <div class="article-bottom">
+      <div v-if="article.sentiment || article.keywords.length || article.companyIds.length" class="article-bottom">
         <div class="article-tags">
           <span v-if="article.sentiment" class="sentiment-pill" :class="article.sentiment"
+            :title="article.analysisMode === 'demo' ? '樣本情緒標籤' : undefined"
             ><span></span>{{ sentimentLabels[article.sentiment] }}</span
           ><span
             v-for="keyword in article.keywords.slice(0, compact ? 2 : 3)"
