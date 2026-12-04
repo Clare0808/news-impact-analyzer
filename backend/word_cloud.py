@@ -1,8 +1,17 @@
 import os
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 
 from wordcloud import WordCloud
+
+
+PALETTE = ("#123B58", "#285F79", "#638996", "#A74F35", "#C66A43", "#967347")
+
+
+def palette_color(word, *_args, **_kwargs) -> str:
+    index = sha256(word.encode("utf-8")).digest()[0] % len(PALETTE)
+    return PALETTE[index]
 
 
 def render_word_cloud(frequencies: dict[str, int]) -> bytes:
@@ -21,8 +30,8 @@ def render_word_cloud(frequencies: dict[str, int]) -> bytes:
             font_path=str(font) if font else None,
             width=800,
             height=420,
-            background_color="white",
-            colormap="viridis",
+            background_color="#FBF4E8",
+            color_func=palette_color,
             random_state=30,
             prefer_horizontal=1,
         ).generate_from_frequencies(frequencies)

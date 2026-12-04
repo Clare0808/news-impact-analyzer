@@ -7,7 +7,7 @@ from xml.sax.saxutils import escape
 import httpx
 from agent_framework.openai import OpenAIChatCompletionClient
 from openai import AsyncOpenAI, OpenAIError
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from .models import AgentResult, Translation
 
@@ -166,5 +166,33 @@ class AzureServices:
             if result.value is None:
                 raise AzureError("Azure AI Agent 未回傳可讀取的新聞分析。")
             return AgentResult.model_validate(result.value)
+        except (OpenAIError, ValidationError):
+            raise AzureError("Azure OpenAI 未完成新聞整合，請檢查模型部署與用量。") from None
+
+    async def structured_response(
+        self, *, name: str, instructions: str, context: dict, response_model: type[BaseModel]
+    ) -> BaseModel:
+        endpoint = azure_endpoint(
+            "AZURE_OPENAI_ENDPOINT", (".openai.azure.com", ".services.ai.azure.com")
+        )
+        base_url = endpoint if endpoint.endswith("/openai/v1") else f"{endpoint}/openai/v1"
+        client = AsyncOpenAI(
+            base_url=base_url,
+            api_key=required("AZURE_OPENAI_API_KEY"),
+            http_client=self.http,
+            max_retries=0,
+        )
+        agent = OpenAIChatCompletionClient(
+            async_client=client,
+            model=required("AZURE_OPENAI_CHAT_DEPLOYMENT_NAME"),
+        ).as_agent(name=name, instructions=instructions)
+        try:
+            result = await agent.run(
+                json.dumps(context, ensure_ascii=False),
+                options={"response_format": response_model, "store": False, "max_tokens": 2200},
+            )
+            if result.value is None:
+                raise AzureError("Azure OpenAI 未回傳可讀取的新聞分析。")
+            return response_model.model_validate(result.value)
         except (OpenAIError, ValidationError):
             raise AzureError("Azure OpenAI 未完成新聞整合，請檢查模型部署與用量。") from None

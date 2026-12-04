@@ -24,6 +24,21 @@ class SpeechInput(InputModel):
     text: str = Field(min_length=1, max_length=2_000)
 
 
+class ChatHistoryTurn(InputModel):
+    question: str = Field(min_length=1, max_length=2_000)
+    answer: str = Field(min_length=1, max_length=5_000)
+
+
+class ChatInput(InputModel):
+    company: str = Field(min_length=1, max_length=120)
+    question: str = Field(min_length=1, max_length=2_000)
+    history: list[ChatHistoryTurn] = Field(default_factory=list, max_length=12)
+
+
+class CrawlInput(InputModel):
+    limit: int = Field(default=8, ge=1, le=24)
+
+
 class CloudInput(InputModel):
     frequencies: dict[Term, Annotated[int, Field(strict=True, gt=0, le=16_000)]] = Field(
         min_length=1, max_length=40
@@ -72,6 +87,19 @@ class AgentResult(BaseModel):
     entities: list[AgentEntity]
 
 
+class ChatPlan(BaseModel):
+    search_terms: list[str] = Field(default_factory=list, max_length=8)
+    needs_crawl: bool
+    crawl_reason: str
+
+
+class ChatAnswer(BaseModel):
+    conclusion: str
+    answer: str
+    sentiment: SentimentLabel
+    evidence_ids: list[str] = Field(default_factory=list, max_length=5)
+
+
 class WarningMessage(BaseModel):
     feature: Literal["translation", "agent"]
     message: str
@@ -88,3 +116,12 @@ class Analysis(BaseModel):
     summary: str | None
     observations: list[CitedObservation]
     warnings: list[WarningMessage]
+
+
+class LanguageAnalysis(BaseModel):
+    source_language: Language
+    sentiment: SentimentLabel
+    confidence: dict[str, float]
+    sentences: list[Sentence]
+    entities: list[Entity]
+    frequencies: dict[str, int]

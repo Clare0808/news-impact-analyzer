@@ -5,14 +5,14 @@ from typing import Annotated
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .analysis import analyze_news
 from .azure_services import AzureError, AzureServices
-from .models import Analysis, CloudInput, NewsInput, SpeechInput
-from .news import all_news
+from .chat import chat_about_company, crawl_and_analyze
+from .models import Analysis, ChatInput, CloudInput, CrawlInput, NewsInput, SpeechInput
 from .word_cloud import render_word_cloud
 
 
@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
         yield
 
 
-app = FastAPI(title="FinSight News API", lifespan=lifespan)
+app = FastAPI(title="FinSight Company Research API", lifespan=lifespan)
 
 
 @app.exception_handler(AzureError)
@@ -52,30 +52,15 @@ def health() -> dict:
     return {"status": "ok"}
 
 
-@app.get("/api/news")
-def list_news(
-    q: Annotated[str, Query(max_length=120)] = "",
-    source: Annotated[str, Query(max_length=30)] = "",
-    offset: Annotated[int, Query(ge=0)] = 0,
-    limit: Annotated[int, Query(ge=1, le=100)] = 30,
-) -> dict:
-    query = q.strip().casefold()
-    source_filter = source.strip().casefold()
-    matches = [
-        article for article in all_news().values()
-        if (not source_filter or source_filter in (article["source"].casefold(), article["sourceCode"].casefold()))
-        and (not query or query in f"{article['title']}\n{article['content']}".casefold())
-    ]
-    items = [{key: val for key, val in article.items() if key != "content"} for article in matches[offset:offset + limit]]
-    return {"items": items, "total": len(matches), "offset": offset, "limit": limit}
+@app.post("/api/chat")
+async def chat(payload: ChatInput, services: Azure):
+    return await chat_about_company(services, payload)
 
 
-@app.get("/api/news/{article_id}")
-def get_news(article_id: str) -> dict:
-    article = all_news().get(article_id)
-    if article is None:
-        raise HTTPException(status_code=404, detail="找不到這篇新聞。")
-    return article
+@app.post("/api/news/refresh")
+async def refresh_news(payload: CrawlInput, services: Azure):
+    count = await crawl_and_analyze(services, payload.limit)
+    return {"analyzed": count, "limit": payload.limit}
 
 
 @app.post("/api/analyze", response_model=Analysis)

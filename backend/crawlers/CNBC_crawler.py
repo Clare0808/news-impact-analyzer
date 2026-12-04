@@ -134,22 +134,28 @@ def write_csv(path: Path, rows: list[dict]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Collect CNBC technology news into the FinSight CSV format.")
-    parser.add_argument("--pages", type=int, default=10, help="Maximum number of listing pages to fetch.")
-    parser.add_argument("--limit", type=int, help="Stop after this many articles with a body.")
-    parser.add_argument("--offset", type=int, default=0, help="Start at this listing offset.")
-    parser.add_argument("--output", type=Path, default=OUTPUT, help="CSV output path.")
+    parser = argparse.ArgumentParser(
+        description="Ask the running FinSight backend to fetch, analyze and save recent CNBC news."
+    )
+    parser.add_argument("--limit", type=int, default=8, help="Maximum number of new articles to analyze (1–24).")
+    parser.add_argument("--api", default="http://127.0.0.1:8000/api/news/refresh", help="Backend refresh endpoint.")
     args = parser.parse_args()
-    if args.pages < 1 or args.offset < 0 or (args.limit is not None and args.limit < 1):
-        parser.error("Pages and limit must be positive. Offset must be zero or higher.")
+    if not 1 <= args.limit <= 24:
+        parser.error("Limit must be between 1 and 24.")
+    request = Request(
+        args.api,
+        data=json.dumps({"limit": args.limit}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
     try:
-        rows = crawl(args.pages, args.limit, args.offset)
+        with urlopen(request, timeout=600) as response:
+            result = json.loads(response.read())
+    except HTTPError as error:
+        parser.exit(1, f"FinSight refresh failed (HTTP {error.code}).\n")
     except (OSError, ValueError) as error:
-        parser.exit(1, f"CNBC crawl stopped: {error}\n")
-    if not rows:
-        parser.exit(1, "CNBC returned no article text. The existing CSV was kept.\n")
-    write_csv(args.output, rows)
-    print(f"Saved {len(rows)} CNBC articles to {args.output}")
+        parser.exit(1, f"Could not reach the FinSight backend: {error}\n")
+    print(f"Analyzed and saved {result.get('analyzed', 0)} CNBC articles to the FinSight database.")
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ from wordcloud import STOPWORDS
 
 from .azure_services import AzureError, AzureServices
 from .models import (
-    Analysis, CitedObservation, Entity, EntityCategory, Language, NewsInput,
+    Analysis, CitedObservation, Entity, EntityCategory, Language, LanguageAnalysis, NewsInput,
     Sentence, Translation, WarningMessage,
 )
 
@@ -95,6 +95,66 @@ def key_phrase_counts(phrase_documents: list[dict], text: str, language: Languag
 
 
 async def analyze_news(services: AzureServices, article: NewsInput) -> Analysis:
+    base = await analyze_language_news(services, article)
+    language = base.source_language
+    sentences = base.sentences
+    entities = {(entity.category, entity.text.casefold()): entity for entity in base.entities}
+    frequencies = base.frequencies
+
+    async def translation() -> Translation | None:
+        if language == "zh-Hant":
+            return None
+        return await services.translate(article.title, article.text, language)
+
+    translated, integrated = await asyncio.gather(
+        translation(),
+        services.integrate({
+            "title": article.title,
+            "content_type": article.content_type,
+            "sentiment": base.sentiment,
+            "entities": [item.model_dump() for item in list(entities.values())[:60]],
+            "keywords": list(frequencies),
+            "sentences": [{"id": row.id, "text": row.text} for row in sentences],
+        }),
+        return_exceptions=True,
+    )
+    warnings = []
+    if isinstance(translated, AzureError):
+        warnings.append(WarningMessage(feature="translation", message=str(translated)))
+        translated = None
+    elif isinstance(translated, BaseException):
+        raise translated
+
+    observations = []
+    summary = None
+    if isinstance(integrated, AzureError):
+        warnings.append(WarningMessage(feature="agent", message=str(integrated)))
+    elif isinstance(integrated, BaseException):
+        raise integrated
+    else:
+        summary = integrated.summary.strip() or None
+        quotes = {sentence.id: sentence.text for sentence in sentences}
+        source_text = f"{article.title}\n{article.text}".casefold()
+        for observation in integrated.observations[:3]:
+            target = observation.target.strip()
+            quote = quotes.get(observation.sentence_id)
+            if target and target.casefold() in source_text and quote:
+                observations.append(CitedObservation(**observation.model_dump(), quote=quote))
+        for entity in integrated.entities[:5]:
+            text = entity.text.strip()
+            key = (entity.category, text.casefold())
+            if text and text.casefold() in source_text and key not in entities:
+                entities[key] = Entity(text=text, category=entity.category, source="agent")
+
+    return Analysis(
+        source_language=language, translation=translated, sentiment=base.sentiment, confidence=base.confidence,
+        sentences=sentences, entities=list(entities.values()), frequencies=frequencies,
+        summary=summary, observations=observations, warnings=warnings,
+    )
+
+
+async def analyze_language_news(services: AzureServices, article: NewsInput) -> LanguageAnalysis:
+    """Run and return the Azure Language stage without translation or generative analysis."""
     language = await get_language(services, article)
     chunks = split_article(article.text)
     documents = [
@@ -134,55 +194,12 @@ async def analyze_news(services: AzureServices, article: NewsInput) -> Analysis:
             if category:
                 text = entity["text"]
                 entities[category, text.casefold()] = Entity(text=text, category=category, source="azure_language")
-    frequencies = key_phrase_counts(phrase_docs, article.text, language)
 
-    async def translation() -> Translation | None:
-        if language == "zh-Hant":
-            return None
-        return await services.translate(article.title, article.text, language)
-
-    translated, integrated = await asyncio.gather(
-        translation(),
-        services.integrate({
-            "title": article.title,
-            "content_type": article.content_type,
-            "sentiment": sentiment,
-            "entities": [item.model_dump() for item in list(entities.values())[:60]],
-            "keywords": list(frequencies),
-            "sentences": [{"id": row.id, "text": row.text} for row in sentences],
-        }),
-        return_exceptions=True,
-    )
-    warnings = []
-    if isinstance(translated, AzureError):
-        warnings.append(WarningMessage(feature="translation", message=str(translated)))
-        translated = None
-    elif isinstance(translated, BaseException):
-        raise translated
-
-    observations = []
-    summary = None
-    if isinstance(integrated, AzureError):
-        warnings.append(WarningMessage(feature="agent", message=str(integrated)))
-    elif isinstance(integrated, BaseException):
-        raise integrated
-    else:
-        summary = integrated.summary.strip() or None
-        quotes = {sentence.id: sentence.text for sentence in sentences}
-        source_text = f"{article.title}\n{article.text}".casefold()
-        for observation in integrated.observations[:3]:
-            target = observation.target.strip()
-            quote = quotes.get(observation.sentence_id)
-            if target and target.casefold() in source_text and quote:
-                observations.append(CitedObservation(**observation.model_dump(), quote=quote))
-        for entity in integrated.entities[:5]:
-            text = entity.text.strip()
-            key = (entity.category, text.casefold())
-            if text and text.casefold() in source_text and key not in entities:
-                entities[key] = Entity(text=text, category=entity.category, source="agent")
-
-    return Analysis(
-        source_language=language, translation=translated, sentiment=sentiment, confidence=confidence,
-        sentences=sentences, entities=list(entities.values()), frequencies=frequencies,
-        summary=summary, observations=observations, warnings=warnings,
+    return LanguageAnalysis(
+        source_language=language,
+        sentiment=sentiment,
+        confidence=confidence,
+        sentences=sentences,
+        entities=list(entities.values()),
+        frequencies=key_phrase_counts(phrase_docs, article.text, language),
     )
