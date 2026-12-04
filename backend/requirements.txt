@@ -7,3 +7,8 @@ agent-framework-openai>=1.26,<2
 openai>=3,<4
 wordcloud>=1.9.4,<2
 nltk>=3.9,<4
+beautifulsoup4
+curl-cffi
+orjson
+pandas
+requests
