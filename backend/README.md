@@ -57,7 +57,7 @@ Copy-Item backend/.env.example backend/.env
 
 ## 更新爬蟲資料
 
-安裝 `backend/crawlers/requirements.txt` 後，可從專案根目錄執行各支爬蟲，例如 `python backend/crawlers/CNA_crawler.py`。執行會更新 `backend/result/` 中對應來源的 CSV。新聞 API 會在檔案更新後讀取新資料。
+安裝 `backend/requirements.txt` 後，可從專案根目錄執行各支爬蟲，例如 `python backend/crawlers/CNA_crawler.py`。執行會更新 `backend/result/` 中對應來源的 CSV。新聞 API 會在檔案更新後讀取新資料。
 
 CNBC 小量測試可指定另外的輸出檔，保留專案的原始 CSV。
 
