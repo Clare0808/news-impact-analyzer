@@ -1,7 +1,9 @@
 <script setup>
   import { computed, nextTick, ref, watch } from 'vue';
   import { askFinSight } from './services/chatService.js';
+  import HomePage from './HomePage.vue';
 
+  const activePage = ref('home');
   const company = ref('');
   const question = ref('');
   const turns = ref([]);
@@ -9,6 +11,8 @@
   const error = ref('');
   const chatBody = ref(null);
   const questionInput = ref(null);
+  const playingAudioId = ref('');
+  const audioPlayers = new Map();
 
   const hasConversation = computed(() => turns.value.length > 0);
   const latestResult = computed(() => {
@@ -48,11 +52,46 @@
     );
   }
 
-  function decisionLabel(result) {
+  function decisionSummary(result) {
     if (!result?.evidence?.length || /資料不足|無法判斷|無法確認/.test(result.conclusion || '')) {
       return '無法判斷';
     }
-    return sentimentLabel(result.sentiment);
+    return (
+      {
+        positive: '正向走勢',
+        negative: '負向走勢',
+        neutral: '中性觀望',
+        mixed: '多空交錯',
+      }[result.sentiment] || '無法判斷'
+    );
+  }
+
+  function setAudioPlayer(id, element) {
+    if (element) audioPlayers.set(id, element);
+    else audioPlayers.delete(id);
+  }
+
+  function handleAudioState(id, isPlaying) {
+    if (isPlaying) playingAudioId.value = id;
+    else if (playingAudioId.value === id) playingAudioId.value = '';
+  }
+
+  async function toggleAudio(id) {
+    const player = audioPlayers.get(id);
+    if (!player) return;
+
+    if (player.paused) {
+      if (playingAudioId.value && playingAudioId.value !== id) {
+        audioPlayers.get(playingAudioId.value)?.pause();
+      }
+      try {
+        await player.play();
+      } catch {
+        handleAudioState(id, false);
+      }
+    } else {
+      player.pause();
+    }
   }
 
   async function sendMessage() {
@@ -124,7 +163,14 @@
 </script>
 
 <template>
-  <div class="workspace">
+  <HomePage
+    v-if="activePage === 'home'"
+    @open-analysis="activePage = 'analysis'"
+  />
+  <div
+    v-else
+    class="workspace"
+  >
     <aside
       class="sidebar"
       aria-label="主要導覽"
@@ -142,38 +188,29 @@
         <span class="brand-name">FinSight</span>
       </a>
 
-      <button
-        class="new-chat-button"
-        type="button"
-        @click="newConversation"
-      >
-        <span
-          class="nav-glyph"
-          aria-hidden="true"
-          >＋</span
-        ><span>開始新對話</span>
-      </button>
-
-      <span class="sidebar-label">工作區</span>
       <nav class="side-nav">
         <a
-          class="side-nav-link active"
-          href="#conversation"
-          aria-current="page"
+          class="side-nav-link"
+          href="#home"
+          title="首頁"
+          @click.prevent="activePage = 'home'"
           ><span
             class="nav-glyph"
             aria-hidden="true"
-            >⌂</span
-          ><span>公司研究</span></a
+            ><i class="fa-solid fa-house"></i></span
+          ><span class="sr-only">主頁</span></a
         >
         <a
-          class="side-nav-link"
+          class="side-nav-link active"
           href="#analysis-output"
+          title="分析"
+          aria-current="page"
+          @click.prevent="activePage = 'analysis'"
           ><span
             class="nav-glyph"
             aria-hidden="true"
-            >◈</span
-          ><span>分析輸出</span></a
+            ><i class="fa-solid fa-star"></i></span
+          ><span class="sr-only">趨勢研究</span></a
         >
       </nav>
     </aside>
@@ -192,23 +229,39 @@
           v-if="!hasConversation"
           class="welcome-wrap"
         >
-          <div class="welcome-orbit"><span>F</span><i></i><b></b></div>
-          <h1>看懂新聞，<em>掌握脈絡。</em></h1>
-          <p class="welcome-copy">
-            輸入公司名稱與問題，整理近期報導的方向與依據。完整原文、翻譯和媒體輸出會顯示在右側。
-          </p>
-
-          <div class="example-grid">
-            <button
-              v-for="item in examples"
-              :key="item.company"
-              class="example-card"
-              type="button"
-              @click="useExample(item)"
+          <div class="assistant-row welcome-assistant-row">
+            <span
+              class="assistant-avatar"
+              aria-hidden="true"
+              >F</span
             >
-              <span class="example-company">{{ item.company }}</span>
-              <span class="example-question">{{ item.question }}</span>
-            </button>
+            <div class="assistant-content">
+              <div class="assistant-name">FinSight</div>
+              <div
+                class="welcome-message"
+                role="note"
+              >
+                <p style="color:#17364e;">嗨！歡迎使用 FinSight。</p><br />
+                <p>
+                  我已連線至最新財經新聞資料庫，隨時準備為你解讀市場動態與企業走勢關聯。<br /><br />
+                  你可以直接問我：<br />
+                  『最近有哪些新聞正在影響 鴻海 的股價走勢？』<br />
+                  『幫我分析 聯發科 近一週的新聞情緒與潛在風險。』<br /><br />
+                  請告訴我你今天想關注哪一家公司？</p>
+              </div>
+              <div class="example-grid">
+                <button
+                  v-for="item in examples"
+                  :key="item.company"
+                  class="example-card"
+                  type="button"
+                  @click="useExample(item)"
+                >
+                  <span class="example-company">{{ item.company }}</span>
+                  <span class="example-question">{{ item.question }}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -223,14 +276,8 @@
           >
             <div class="user-message-row">
               <div class="user-message">
-                <span class="company-chip">{{ turn.company }}</span>
                 <p>{{ turn.question }}</p>
               </div>
-              <span
-                class="user-avatar"
-                aria-hidden="true"
-                >你</span
-              >
             </div>
 
             <div
@@ -244,7 +291,7 @@
                 F
               </div>
               <div class="assistant-content">
-                <div class="assistant-name">FinSight <span>新聞研究助理</span></div>
+                <div class="assistant-name">FinSight</div>
                 <section class="conclusion-card">
                   <div class="conclusion-topline">
                     <span class="conclusion-label">判斷摘要</span
@@ -324,7 +371,7 @@
               </div>
               <div class="thinking">
                 <span class="thinking-dots"><i></i><i></i><i></i></span
-                ><span>正在檢索新聞並整理依據…</span>
+                ><span>正在檢索新聞並整理依據</span>
               </div>
             </div>
           </article>
@@ -380,248 +427,190 @@
       class="results-panel"
       aria-label="分析輸出"
     >
-      <div
-        v-if="latestResult"
-        class="results-scroll"
-      >
-        <section class="output-section wordcloud-output">
-          <div class="output-section-heading">
-            <span class="output-index">01</span>
-            <div>
-              <span class="output-kicker">KEYWORDS</span>
-              <h3>新聞文字雲</h3>
-            </div>
-          </div>
+      <div class="results-scroll">
+        <section class="decision-output">
           <div
-            v-if="latestResult.wordCloud"
-            class="wordcloud-frame"
+            v-if="latestResult"
+            class="decision-output-content"
           >
-            <img
-              :src="latestResult.wordCloud"
-              alt="依新聞關鍵詞頻率產生的文字雲"
-            />
+            <span
+              class="sentiment-pill"
+              :class="`sentiment-${latestResult.sentiment}`"
+              >{{ sentimentLabel(latestResult.sentiment) }}</span
+            >
+            <strong class="decision-summary">{{ decisionSummary(latestResult) }}</strong>
           </div>
           <div
             v-else
-            class="output-empty"
+            class="decision-placeholder"
           >
-            目前沒有足夠的關鍵詞可產生文字雲。
+            <span class="output-placeholder-label">判斷結果</span>
+          </div>
+        </section>
+
+        <section class="output-section wordcloud-output">
+          <div class="wordcloud-frame">
+            <div class="wordcloud-inner-frame">
+              <img
+                v-if="latestResult?.wordCloud"
+                :src="latestResult.wordCloud"
+                alt="依新聞關鍵詞頻率產生的文字雲"
+              />
+              <span
+                v-else-if="!latestResult"
+                class="output-placeholder-label"
+                >新聞文字雲</span
+              >
+              <span
+                v-else
+                class="output-unavailable"
+                >目前沒有足夠的關鍵詞可產生文字雲。</span
+              >
+            </div>
           </div>
         </section>
 
         <section class="output-section audio-output">
-          <div class="output-section-heading">
-            <span class="output-index">02</span>
-            <div>
-              <span class="output-kicker">AUDIO</span>
-              <h3>繁中語音</h3>
-            </div>
-          </div>
           <div
-            v-if="latestResult.evidence?.some((article) => article.speech?.audioDataUrl)"
+            v-if="latestResult?.evidence?.some((article) => article.speech?.audioDataUrl)"
             class="audio-list"
           >
             <div
-              v-for="article in latestResult.evidence"
+              v-for="article in latestResult.evidence.filter((item) => item.speech?.audioDataUrl)"
               :key="`audio-${article.id}`"
               class="audio-item"
             >
-              <div class="audio-item-title">
-                <span
-                  class="audio-wave"
-                  aria-hidden="true"
-                  >♫</span
-                ><span>{{ article.translation?.title || article.title }}</span>
-              </div>
               <audio
-                v-if="article.speech?.audioDataUrl"
+                :ref="(element) => setAudioPlayer(article.id, element)"
                 class="audio-player"
-                controls
                 :src="article.speech.audioDataUrl"
+                preload="none"
+                @play="handleAudioState(article.id, true)"
+                @pause="handleAudioState(article.id, false)"
+                @ended="handleAudioState(article.id, false)"
+              ></audio>
+              <button
+                class="audio-play-control"
+                :class="{ playing: playingAudioId === article.id }"
+                type="button"
+                :aria-label="`${playingAudioId === article.id ? '暫停' : '播放'}語音：${article.translation?.title || article.title}`"
+                :title="`${article.translation?.title || article.title}${article.speech?.truncated ? `（僅朗讀前 ${article.speech.text.length.toLocaleString()} 字）` : ''}`"
+                :aria-pressed="playingAudioId === article.id"
+                @click="toggleAudio(article.id)"
               >
-                瀏覽器不支援音訊播放
-              </audio>
-              <span
-                v-if="article.speech?.truncated"
-                class="audio-note"
-                >朗讀翻譯前 {{ article.speech.text.length.toLocaleString() }} 字</span
-              >
+                <span
+                  class="audio-note-glyph"
+                  aria-hidden="true"
+                  ><i class="fa-solid fa-microphone"></i
+                ></span>
+              </button>
             </div>
           </div>
           <div
-            v-else
-            class="output-empty"
+            v-else-if="!latestResult"
+            class="audio-empty"
           >
-            這次沒有可播放的翻譯語音。
-          </div>
-        </section>
-
-        <section class="output-section decision-output">
-          <div class="output-section-heading">
-            <span class="output-index">03</span>
-            <div>
-              <span class="output-kicker">ASSESSMENT</span>
-              <h3>判斷結果</h3>
-            </div>
-            <span
-              class="sentiment-pill"
-              :class="`sentiment-${latestResult.sentiment}`"
-              >{{ decisionLabel(latestResult) }}</span
+            <div
+              class="audio-placeholder-list"
+              aria-hidden="true"
             >
+              <span><i class="fa-solid fa-microphone"></i></span>
+              <span><i class="fa-solid fa-microphone"></i></span>
+              <span><i class="fa-solid fa-microphone"></i></span>
+            </div>
           </div>
-          <div class="decision-card">
-            <h4>{{ latestResult.conclusion || decisionLabel(latestResult) }}</h4>
-          </div>
+          <span
+            v-else
+            class="output-unavailable"
+            >這次沒有可播放的翻譯語音。</span
+          >
         </section>
 
-        <section class="output-section references-output">
-          <div class="output-section-heading">
-            <span class="output-index">04</span>
-            <div>
-              <span class="output-kicker">SOURCE ARTICLES</span>
+        <section class="analysis-results references-output">
+          <div
+            v-if="latestResult"
+            class="result-content"
+          >
+            <div class="output-section-heading">
               <h3>判斷參考新聞</h3>
+              <span class="reference-count">{{ latestResult.evidence?.length || 0 }} 篇</span>
             </div>
-            <span class="reference-count">{{ latestResult.evidence?.length || 0 }} 篇</span>
-          </div>
-          <div
-            v-if="latestResult.evidence?.length"
-            class="reference-list"
-          >
-            <article
-              v-for="article in latestResult.evidence"
-              :key="article.id"
-              class="reference-card"
+            <div
+              v-if="latestResult.evidence?.length"
+              class="reference-list"
             >
-              <div class="reference-meta">
-                <span class="source-mark">{{ article.source === 'CNBC' ? 'C' : 'N' }}</span><span>{{
-                  article.source
-                }}</span
-                ><i>·</i><time>{{ formatDate(article.publishedAt) }}</time>
-              </div>
-              <h4>{{ article.title }}</h4>
-              <a
-                class="source-link"
-                :href="article.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                >閱讀來源網站 <span aria-hidden="true">↗</span></a
+              <article
+                v-for="article in latestResult.evidence"
+                :key="article.id"
+                class="reference-card"
               >
-              <div class="original-block">
-                <div class="article-text-label">新聞原文</div>
-                <p>{{ article.original }}</p>
-              </div>
-              <details
-                class="translation-details"
-                open
-              >
-                <summary>查看繁體中文翻譯 <span aria-hidden="true">⌄</span></summary>
-                <div
-                  v-if="article.translation"
-                  class="translation-copy"
-                >
-                  <strong>{{ article.translation.title }}</strong>
-                  <p>{{ article.translation.text }}</p>
-                  <span
-                    v-if="article.translationTruncated"
-                    class="audio-note"
-                    >僅翻譯分析範圍</span
-                  >
+                <div class="reference-meta">
+                  <span>{{ article.source }}</span><i>·</i
+                  ><time>{{ formatDate(article.publishedAt) }}</time>
                 </div>
-                <p
-                  v-else
-                  class="missing-translation"
-                >
-                  目前無法取得翻譯。
-                </p>
-              </details>
-            </article>
+                <h4>{{ article.title }}</h4>
+                <div class="original-block">
+                  <div class="original-heading">
+                    <div class="article-text-label">新聞原文</div>
+                    <a
+                      class="source-link"
+                      :href="article.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >閱讀來源網站</a
+                    >
+                  </div>
+                  <p>{{ article.original }}</p>
+                </div>
+                <details class="translation-details">
+                  <summary>中文翻譯 <i class="fa-solid fa-caret-down"></i></summary>
+                  <div
+                    v-if="article.translation"
+                    class="translation-copy"
+                  >
+                    <strong>{{ article.translation.title }}</strong>
+                    <p>{{ article.translation.text }}</p>
+                    <span
+                      v-if="article.translationTruncated"
+                      class="audio-note"
+                      >僅翻譯分析範圍</span
+                    >
+                  </div>
+                  <p
+                    v-else
+                    class="missing-translation"
+                  >
+                    目前無法取得翻譯。
+                  </p>
+                </details>
+              </article>
+            </div>
+            <div
+              v-else
+              class="output-empty"
+            >
+              目前沒有找到可作為判斷依據的新聞。
+            </div>
+            <div
+              v-if="latestResult.warnings?.length"
+              class="warning-list output-warnings"
+              role="status"
+            >
+              <p
+                v-for="warning in latestResult.warnings"
+                :key="warning"
+              >
+                {{ warning }}
+              </p>
+            </div>
           </div>
           <div
             v-else
-            class="output-empty"
+            class="result-placeholder"
           >
-            目前沒有找到可作為判斷依據的新聞。
-          </div>
-          <div
-            v-if="latestResult.warnings?.length"
-            class="warning-list output-warnings"
-            role="status"
-          >
-            <p
-              v-for="warning in latestResult.warnings"
-              :key="warning"
-            >
-              {{ warning }}
-            </p>
+            <span class="output-placeholder-label">判斷參考新聞</span>
           </div>
         </section>
-      </div>
-
-      <div
-        v-else
-        class="results-placeholder"
-        aria-label="分析輸出預覽"
-      >
-        <div class="placeholder-card placeholder-wordcloud">
-          <div class="placeholder-heading">
-            <span>01</span>
-            <div>
-              <strong>新聞文字雲</strong>
-              <p>關鍵字視覺化</p>
-            </div>
-          </div>
-          <div
-            class="placeholder-visual wordcloud-visual"
-            aria-hidden="true"
-          >
-            <i></i><i></i><i></i><i></i><i></i>
-          </div>
-        </div>
-        <div class="placeholder-card placeholder-audio">
-          <div class="placeholder-heading">
-            <span>02</span>
-            <div>
-              <strong>繁中語音</strong>
-              <p>播放翻譯內容</p>
-            </div>
-          </div>
-          <div
-            class="placeholder-visual audio-visual"
-            aria-hidden="true"
-          >
-            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-          </div>
-        </div>
-        <div class="placeholder-card placeholder-decision">
-          <div class="placeholder-heading">
-            <span>03</span>
-            <div>
-              <strong>判斷結果</strong>
-              <p>正向、負向或無法判斷</p>
-            </div>
-          </div>
-          <div
-            class="placeholder-visual text-visual"
-            aria-hidden="true"
-          >
-            <i></i><i></i><i></i>
-          </div>
-        </div>
-        <div class="placeholder-card placeholder-references">
-          <div class="placeholder-heading">
-            <span>04</span>
-            <div>
-              <strong>判斷參考新聞</strong>
-              <p>原文、繁中翻譯與來源</p>
-            </div>
-          </div>
-          <div
-            class="placeholder-visual article-visual"
-            aria-hidden="true"
-          >
-            <i></i><i></i><i></i>
-          </div>
-        </div>
       </div>
     </aside>
   </div>
