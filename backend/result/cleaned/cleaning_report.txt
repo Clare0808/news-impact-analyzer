@@ -1,0 +1,305 @@
+input : C:\Users\jonas\OneDrive\Desktop\DESKTOPPP\NCUUUU\NLP\final\news-impact-analyzer\backend\result\CNBC_news.csv
+output: C:\Users\jonas\OneDrive\Desktop\DESKTOPPP\NCUUUU\NLP\final\news-impact-analyzer\backend\result\cleaned\CNBC_news_clean.csv
+rows  : 166 -> 161
+chars : 640272 -> 618727 (21545 removed)
+words per article: min 89, median 534, max 1802
+
+ArticleType:
+  news        138
+  opinion     15
+  newsletter  7
+  transcript  1
+
+Rule hits:
+  contributor_credit          32
+  correction_note             5
+  coverage_link_list          1
+  dropped_empty_content       5
+  investing_club_disclosure   3
+  investing_club_footer       12
+  investing_club_promo        2
+  newsletter_intro            7
+  space_before_possessive     37
+  space_before_punct          565
+  ticker_widget               17
+  unicode_chars_mapped        123
+  watch_video_link            27
+
+----- removed text per article -----
+=== AI debt worries grow as Nvidia rebound masks Big Tech spending squeeze
+  - [ticker_widget] ANT 5D mountain Anthropic.
+  - [ticker_widget] NVDA 5D mountain Nvidia.
+  - [ticker_widget] ORCL 1M mountain Oracle.
+
+=== Crypto talent will return 'when AI implodes,' Arthur Hayes says
+  - [ticker_widget] BTC.CM= 5Y mountain
+
+=== Jim Cramer says Tuesday's market pullback is an encouraging sign. Here's why
+  - [investing_club_footer] Sign up now for the CNBC Investing Club to follow Jim Cramer's every move in the market. Disclaimer Questions for Cramer? Call Cramer: 1-800-743-CNBC Want to take a deep dive into Cramer's world? Hit him up! Mad Money Twitter - Jim Cramer Twitter - Facebook - Instagram Questions, comments, suggestio
+
+=== Saudi national charged in OpenAI bugging to be released on $1 million bond
+  - [contributor_credit] — CNBC's Ashley Capoot contributed to this article.
+
+=== Anthropic closes below $83 IPO price, but analysts are still largely positive
+  - [watch_video_link] WATCH: Anthropic mathematician claims to have cracked one of math's most famous unsolved problems
+
+=== Futures turn red as Huang-effect fails to deliver another day of gains
+  - [newsletter_intro] This is CNBC's Morning Squawk newsletter. Subscribe here to receive future editions in your inbox. Hello, this is Leonie Kidd with today's edition of Morning Squawk.
+  - [contributor_credit] — CNBC's Lim Hui Jie, Liz Napolitano, Katie Tarasov, Samantha Subin, Isabel O'Brien, Jenny Lee and Mike Winters contributed to this report. Jack Sommers edited this edition.
+
+=== Nvidia shares fall more than 5% as Huang comeback rally cools
+  - [contributor_credit] — CNBC's Luke Fountain, Seema Mody and Dan Mangan contributed to this report.
+
+=== Jensen Huang is 'too big to fire,' putting Nvidia's governance in focus: analysts
+  - [correction_note] Correction: This story has been updated to reflect that Angela Mancini said Nvidia is in a situation where it feels like you can not fire the CEO.
+
+=== Six key questions raised by Jensen Huang's return to Nvidia
+  - [contributor_credit] — CNBC's David Sucherman, Justin Papp and Eko Prasetyo contributed to the story
+
+=== CrowdStrike CEO defends Zscaler acquisition, calls it a 'winning combination'
+  - [investing_club_footer] Sign up now for the CNBC Investing Club to follow Jim Cramer's every move in the market. Disclaimer Questions for Cramer? Call Cramer: 1-800-743-CNBC Want to take a deep dive into Cramer's world? Hit him up! Mad Money Twitter - Jim Cramer Twitter - Facebook - Instagram Questions, comments, suggestio
+
+=== Jim Cramer sees more upside for Nvidia stock with Jensen Huang back as CEO
+  - [investing_club_footer] Sign up now for the CNBC Investing Club to follow Jim Cramer's every move in the market. Disclaimer Questions for Cramer? Call Cramer: 1-800-743-CNBC Want to take a deep dive into Cramer's world? Hit him up! Mad Money Twitter - Jim Cramer Twitter - Facebook - Instagram Questions, comments, suggestio
+
+=== Jensen Huang cheered by Nvidia employees after return, pledges to be a better CEO
+  - [watch_video_link] WATCH: The rise, reinvention and uncertain future of Jensen Huang
+
+=== Congress shreds Nvidia's 'outrageous' decision to bring back Huang: 'Failure of character'
+  - [contributor_credit] — CNBC's Dan Mangan , Garrett Downs and Luke Fountain contributed to this report.
+
+=== Jensen Huang reinstated as Nvidia CEO. Stock skyrockets 31%
+  - [ticker_widget] NVDA 1M mountain Nvidia stock chart.
+  - [watch_video_link] WATCH: The rise, reinvention and uncertain future of Nvidia without Jensen Huang
+
+=== Futures rally after Wall Street's nightmare week
+  - [newsletter_intro] This is CNBC's Morning Squawk newsletter. Subscribe here to receive future editions in your inbox. Hello, this is Leonie Kidd with today's edition of Morning Squawk.
+  - [contributor_credit] — CNBC's John Melloy, Shikhar Gupta, Jordan Novet, Garrett Downs, Alex Harring, Kai Nicol-Schwarz and Hugh Son contributed to this report. Jack Sommers edited this edition.
+
+=== 'Worst COP ever': Climate talks collapse after draft deal fails to include fossil fuels
+  - [correction_note] Clarification: This story has been updated to more accurately reflect Nicolas Entrup's comments.
+  - [contributor_credit] - CNBC's Sawdah Bhaimiya contributed to this report.
+
+=== Tech stocks see monster rally after Jensen Huang returns as Nvidia CEO
+  - [ticker_widget] NVDA 1M mountain Nvidia stock chart
+
+=== Anthropic's record IPO collides with tech's worst week on Wall Street since 2020
+  - [watch_video_link] WATCH: I like owning Anthropic over the long term, says Gabelli Funds' John Belton
+  - [contributor_credit] — CNBC's Ari Levy contributed to this report.
+
+=== Nvidia stock plunges 14%, wraps up longest weekly losing streak since 2008 financial crisis
+  - [watch_video_link] WATCH: Walter Isaacson on Nvidia export control scrutiny
+
+=== Trump says he discussed Jensen Huang with Xi; Bessent tells CNBC Nvidia chip export policy is unchanged
+  - [correction_note] Correction: Treasury Secretary Scott Bessent spoke to CNBC's "Squawk on the Street." A previous version of this story misstated the name of the show. Editor's note: This story and headline have been updated following additional information provided by the Trump administration about the nature of Bes
+
+=== Anthropic raises $93.5 billion total as underwriters scoop up 'greenshoe' overallotment
+  - [watch_video_link] WATCH: Anthropic lower after record IPO: Here's what to know
+
+=== Tech wreck drags Anthropic into the red on its second day of trading
+  - [newsletter_intro] This is CNBC's Morning Squawk newsletter. Subscribe here to receive future editions in your inbox. Hello, this is Leonie Kidd with today's edition of Morning Squawk.
+  - [contributor_credit] — CNBC's Alexa LoMonaco, Shikhar Gupta, Vanna Ben'Ous, Daren Fonda, Chloe Taylor, Luke Fountain, and Kevin Williams contributed to this report. Jack Sommers edited this edition.
+
+=== Anthropic defied the odds in its record IPO. Now it has to reckon with AI market turbulence
+  - [ticker_widget] ANT 1D mountain Anthropic's stock
+  - [watch_video_link] WATCH: Watch CNBC's full interview with Anthropic co-founders Dario and Daniela Amodei
+  - [contributor_credit] — CNBC's Leslie Picker and Jordan Novet contributed to this report.
+
+=== Anthropic falls nearly 9% in first full day of trading as tech stocks get shellacked
+  - [ticker_widget] ANT 1D mountain Anthropic stock
+  - [contributor_credit] — CNBC's Tobias Burns also contributed to this report.
+
+=== Cramer: My favorite chartist sees two major signs of a rally brewing in Alphabet stock
+  - [investing_club_footer] Sign up now for the CNBC Investing Club to follow Jim Cramer's every move in the market. Disclaimer Questions for Cramer? Call Cramer: 1-800-743-CNBC Want to take a deep dive into Cramer's world? Hit him up! Mad Money Twitter - Jim Cramer Twitter - Facebook - Instagram Questions, comments, suggestio
+
+=== DROPPED (empty content): Here's how big Anthropic’s record-setting IPO is: Visualization
+
+=== Cramer says Nvidia's woes are trumping Anthropic excitement for the rest of the AI trade
+  - [investing_club_footer] Sign up now for the CNBC Investing Club to follow Jim Cramer's every move in the market. Disclaimer Questions for Cramer? Call Cramer: 1-800-743-CNBC Want to take a deep dive into Cramer's world? Hit him up! Mad Money Twitter - Jim Cramer Twitter - Facebook - Instagram Questions, comments, suggestio
+
+=== Intuit to sell Mailchimp to Bending Spoons for $3.68 billion
+  - [watch_video_link] WATCH: Intuit shares fall on guidance
+
+=== Commerce approved sales of more than 879,000 AI chips to Chinese companies, Rep. Mast says
+  - [watch_video_link] WATCH: The rise and fall of Jensen Huang
+  - [contributor_credit] — Megan Cassella , Daren Fonda and Kif Leswing contributed to this report.
+
+=== Palo Alto stock jumps on earnings beat and company's big bet on securing open-weight models
+  - [watch_video_link] WATCH : Palo Alto Networks shares surge
+
+=== AMD dives on short seller report of alleged China exposure
+  - [ticker_widget] AMD 1D mountain AMD, 1-day
+
+=== Anthropic lifts Nasdaq futures and tech stocks ahead of its record-breaking IPO
+  - [newsletter_intro] This is CNBC's Morning Squawk newsletter. Subscribe here to receive future editions in your inbox. Hello, this is Leonie Kidd with today's edition of Morning Squawk.
+  - [contributor_credit] — CNBC's Ashley Capoot, Leslie Picker, Greg Iacurci, Julia Boorstin, Luke Fountain, and Samantha Subin contributed to this report. Jack Sommers edited this edition.
+
+=== DROPPED (empty content): Anthropic IPO takeaways: ANT debuts with $1.8 trillion market cap in landmark moment for AI
+
+=== Intel signs first external customer for advanced 18A chips
+  - [watch_video_link] WATCH: Can Intel's New Arizona Chip Fab Bring It Back From The Brink?
+  - [contributor_credit] — CNBC's Kif Leswing contributed to this report.
+
+=== Jim Cramer says Nvidia has a new problem — and it has nothing to do with earnings
+  - [investing_club_footer] Sign up now for the CNBC Investing Club to follow Jim Cramer's every move in the market. Disclaimer Questions for Cramer? Call Cramer: 1-800-743-CNBC Want to take a deep dive into Cramer's world? Hit him up! Mad Money Twitter - Jim Cramer Twitter - Facebook - Instagram Questions, comments, suggestio
+
+=== Microsoft CEO Satya Nadella calls Outlook outage a 'perfect storm.' Here's what went wrong
+  - [investing_club_footer] Sign up now for the CNBC Investing Club to follow Jim Cramer's every move in the market. Disclaimer Questions for Cramer? Call Cramer: 1-800-743-CNBC Want to take a deep dive into Cramer's world? Hit him up! Mad Money Twitter - Jim Cramer Twitter - Facebook - Instagram Questions, comments, suggestio
+
+=== Palo Alto inks $4.5 billion deal for AI startup Applied Compute, shares pop 7% on earnings
+  - [ticker_widget] PANW 1D mountain Palo Alto Networks stock chart.
+
+=== Nvidia interim CEO Kress tells employees 'let's move forward' at first all-hands meeting since Jensen Huang exit
+  - [watch_video_link] WATCH: The rise, reinvention and uncertain future of Nvidia without Jensen Huang
+  - [correction_note] Correction: This story has been revised to reflect that executives at Nvidia's all-hands meeting answered employee questions. A previous version mischaracterized how executives handled employee questions.
+
+=== One of AI's most notorious 'doomers' stands to make billions in Anthropic's IPO
+  - [watch_video_link] WATCH: AI 'doomers' some of Anthropic's biggest winners
+
+=== Jim Cramer looks at what turned the market lower and where stocks could go next
+  - [investing_club_promo] Every weekday, the CNBC Investing Club with Jim Cramer holds a "Morning Meeting" livestream at 10:20 a.m. ET.
+  - [investing_club_disclosure] (Jim Cramer's Charitable Trust is long NVDA, TJX. See here for a full list of the stocks.) As a subscriber to the CNBC Investing Club with Jim Cramer, you will receive a trade alert before Jim makes a trade. Jim waits 45 minutes after sending a trade alert before buying or selling a stock in his cha
+
+=== Anthropic IPO raises over $81 billion in largest offering on record, topping SpaceX
+  - [watch_video_link] WATCH: The rise of Anthropic — and why safety is leading the AI arms race
+
+=== Vance scraps schedule to address tech outages as Trump admin insists incidents aren't linked
+  - [contributor_credit] — CNBC's Samantha Subin contributed to this report.
+
+=== Retail investor enthusiasm for Anthropic IPO to rival SpaceX debut
+  - [contributor_credit] — CNBC's Charlotte Morabito contributed to this report
+
+=== Jensen Huang has agreed to appear before Senate banking committee, Chairman Scott says
+  - [contributor_credit] — Megan Cassella and Ashlee Trujillo contributed to this report.
+
+=== Nvidia's numbers and Anthropic anticipation drive Nasdaq futures up
+  - [newsletter_intro] This is CNBC's Morning Squawk newsletter. Subscribe here to receive future editions in your inbox. Hello, this is Leonie Kidd with today's edition of Morning Squawk.
+  - [contributor_credit] — CNBC's Evelyn Cheng, Anniek Bao, Kif Leswing, Tobias Burns, Alexa LoMonaco, Fred Imbert, Ashley Capoot, Caleigh Keating and Dan Mangan contributed to this report. Jack Sommers edited this edition.
+
+=== Nvidia's Kress faces a divided workforce as some employees push for Huang's return
+  - [contributor_credit] — CNBC's Lora Kolodny contributed to this report.
+
+=== DROPPED (empty content): Dealbook Summit 2026 recap: Musk says he feels ‘pretty foolish’ for having spent so much on midterms
+
+=== Nvidia sinks after earnings, dragging down neoclouds CoreWeave, Iren
+  - [contributor_credit] — CNBC's Caleigh Keating contributed to this report.
+
+=== Southeast Asia's data center boom leaned on Chinese demand. New U.S. rules put that pipeline at risk
+  - [contributor_credit] — CNBC's Evelyn Cheng contributed to this report.
+
+=== 'Who and what comes next': Analysts expect Nvidia investor uncertainty despite earnings beat
+  - [ticker_widget] NVDA 3M mountain Nvidia's latest movements.
+
+=== With Jensen Huang gone, Colette Kress shows Nvidia is still at the center of AI
+  - [watch_video_link] WATCH: Nvidia out with 'very solid report'
+
+=== Zelenskyy says Starshield speed curbs still in place over parts of Ukraine
+  - [contributor_credit] — CNBC's Kevin Breuninger contributed to this report.
+
+=== OpenAI bugging case defendant Alfozan set for trial in January
+  - [watch_video_link] WATCH: OpenAI nears funding round of up to $30B at a $1.25T valuation, led by UAE investors: sources
+  - [contributor_credit] — CNBC's Dan Mangan contributed to this report.
+
+=== Nvidia's Colette Kress tells Cramer: Employees and customers are not going anywhere
+  - [investing_club_footer] Sign up now for the CNBC Investing Club to follow Jim Cramer's every move in the market. Disclaimer Questions for Cramer? Call Cramer: 1-800-743-CNBC Want to take a deep dive into Cramer's world? Hit him up! Mad Money Twitter - Jim Cramer Twitter - Facebook - Instagram Questions, comments, suggestio
+
+=== Jim Cramer's key takeaway from Nvidia's first earnings since Huang's resignation
+  - [investing_club_footer] Sign up now for the CNBC Investing Club to follow Jim Cramer's every move in the market. Disclaimer Questions for Cramer? Call Cramer: 1-800-743-CNBC Want to take a deep dive into Cramer's world? Hit him up! Mad Money Twitter - Jim Cramer Twitter - Facebook - Instagram Questions, comments, suggestio
+
+=== DROPPED (empty content): CNBC Digital Finance Forum recap: Wall Street's AI and crypto future
+
+=== FAA pauses installation of new routers after ground stop
+  - [contributor_credit] — CNBC's Phil LeBeau , Leslie Josephs and Justin Papp contributed to this report.
+
+=== Former Nvidia CEO Jensen Huang says he's open to returning in first statement since resignation
+  - [correction_note] Correction: Jensen Huang is the former CEO of Nvidia. His title was misstated in a headline on an earlier version of this article.
+
+=== Anthropic likely to price IPO above the current range of $70 to $78, sources tell CNBC
+  - [watch_video_link] WATCH: Anthropic's breakneck rise: What to know before the IPO
+
+=== DROPPED (empty content): Nvidia’s Kress tells CNBC's Jim Cramer that 'customers continue to be with us’ 
+
+=== Nvidia's Kress faces earnings test after stock drags Wall Street into the red
+  - [ticker_widget] INTC 1M mountain Intel 1 month
+  - [newsletter_intro] This is CNBC's Morning Squawk newsletter. Subscribe here to receive future editions in your inbox. Hello, this is Leonie Kidd with today's edition of Morning Squawk.
+  - [contributor_credit] — CNBC's Sean Conlon, Tobias Burns, Kif Leswing, Ashley Capoot, Caleigh Keating, Sarah Whitten and Maggie Roth contributed to this report. Jack Sommers edited this edition.
+
+=== Nvidia closes lower ahead of earnings as company reels from Huang resignation
+  - [ticker_widget] NVDA 5D mountain Nvidia stock chart
+
+=== U.S. agencies say they initiated investigation into Nvidia partner Megaspeed in 2024
+  - [ticker_widget] NVDA 1M mountain
+  - [contributor_credit] — CNBC's Anniek Bao and Dan Mangan contributed to this report.
+
+=== Jim Cramer says Nvidia's leadership shake-up won't derail the AI trade
+  - [investing_club_footer] Sign up now for the CNBC Investing Club to follow Jim Cramer's every move in the market. Disclaimer Questions for Cramer? Call Cramer: 1-800-743-CNBC Want to take a deep dive into Cramer's world? Hit him up! Mad Money Twitter - Jim Cramer Twitter - Facebook - Instagram Questions, comments, suggestio
+
+=== JPMorgan Chase says temporary software bug is affecting consumer banking
+  - [contributor_credit] — CNBC's Leslie Picker contributed to this report.
+
+=== OpenAI inks agreements with four independent evaluators to boost company's safety work
+  - [watch_video_link] WATCH: OpenAI unveils ChatGPT Wallet: Here's what you need to know
+
+=== Cramer: Take some profits in these 2 stocks if you have big gains and do this with the cash
+  - [investing_club_promo] Every weekday, the CNBC Investing Club with Jim Cramer holds a "Morning Meeting" livestream at 10:20 a.m. ET.
+  - [investing_club_disclosure] (Jim Cramer's Charitable Trust is long NVDA, AAPL, STZ, AMD. See here for a full list of the stocks.) As a subscriber to the CNBC Investing Club with Jim Cramer, you will receive a trade alert before Jim makes a trade. Jim waits 45 minutes after sending a trade alert before buying or selling a stock
+
+=== Anthropic's Wall Street whisperer: Meet CFO Krishna Rao
+  - [watch_video_link] WATCH: Anthropic's breakneck rise: What to know before the IPO
+
+=== Bitcoin slides to $62,000 following liquidation cascade, then rebounds slightly
+  - [ticker_widget] BTC.CM= 1M mountain
+
+=== Anthropic IPO guide: Everything you need to know
+  - [coverage_link_list] Anthropic, PBC's CNBC stock page is at www.cnbc.com/quotes/ANT/ You can find all of CNBC's coverage of Anthropic here: Leadup to the IPO: Anthropic opens Australian retail IPO offering as AI scrutiny intensifies Anthropic sets IPO price range of $70 to $78, looks to start trading Nov. 19, sources sa
+
+=== Nvidia's Colette Kress confronts key questions in first earnings report since Jensen Huang's exit
+  - [watch_video_link] WATCH: Tae Kim on Colette Kress
+
+=== Nvidia shares under pressure as calls grow for Huang to be reinstated as CEO
+  - [newsletter_intro] This is CNBC's Morning Squawk newsletter. Subscribe here to receive future editions in your inbox. Hello, this is Leonie Kidd with today's edition of Morning Squawk.
+  - [contributor_credit] — CNBC's Ari Levy, Jenny Lee, Jordan Novet, Isabel O'Brien, Anniek Bao, Stephanie Desaulniers and Julia Boorstin contributed to this report. Jack Sommers edited this edition.
+
+=== Nvidia stock falls as investors price in fallout from Jensen Huang's resignation
+  - [ticker_widget] NVDA 1M mountain Nvidia stock.
+  - [contributor_credit] — CNBC's Caleigh Keating contributed to this report.
+
+=== The tech world's calls for Jensen Huang to return to Nvidia are growing
+  - [contributor_credit] — CNBC's Caleigh Keating contributed to this report.
+
+=== Anthropic's IPO lands as the embattled AI trade looks for a much-needed bright spot
+  - [watch_video_link] WATCH: Buying Anthropic means betting its explosive growth can outpace its expenses, says Jim Cramer
+
+=== Nvidia's leadership crisis rattles the AI trade. Here's how we're adjusting our portfolio
+  - [investing_club_disclosure] (Jim Cramer's Charitable Trust is long NVDA, AAPL, INTC, ETN, STZ, CAH, TJX, KMB. See here for a full list of the stocks.) As a subscriber to the CNBC Investing Club with Jim Cramer, you will receive a trade alert before Jim makes a trade. Jim waits 45 minutes after sending a trade alert before buyi
+
+=== Meet the seven co-founders of Anthropic
+  - [watch_video_link] WATCH: Full interview with Anthropic co-founder Daniela Amodei
+
+=== OpenAI launches ChatGPT Wallet, allowing its 'dots' AI agents to make purchases for users
+  - [watch_video_link] WATCH: OpenAI raises $15B at a $1.25T valuation, sources say. What it means for the IPO
+
+=== CFTC Chair Selig tells CNBC crypto industry is embracing agency rules as legislation hopes fade
+  - [contributor_credit] — CNBC's Tanaya Macheel contributed to this report.
+
+=== Jensen Huang scandal casts doubt on Nvidia's AI dominance — how we got here
+  - [watch_video_link] WATCH: The rise, reinvention and uncertain future of Nvidia without Jensen Huang
+
+=== Nvidia closes below $4T market cap for first time since July 2025 in Huang fallout
+  - [ticker_widget] NVDA 1D mountain Nvidia stock chart
+  - [contributor_credit] — CNBC's Caleigh Keating contributed to this report.
+
+=== Nvidia stock suffers longest weekly losing streak since 2012 as market value sinks by $1.7 trillion
+  - [watch_video_link] WATCH: Sell rating on Nvidia
+
+=== Jim Cramer has three lingering questions about Anthropic ahead of its historic IPO
+  - [investing_club_footer] Sign up now for the CNBC Investing Club to follow Jim Cramer's every move in the market. Disclaimer Questions for Cramer? Call Cramer: 1-800-743-CNBC Want to take a deep dive into Cramer's world? Hit him up! Mad Money Twitter - Jim Cramer Twitter - Facebook - Instagram Questions, comments, suggestio
+
+=== Cramer says Jensen Huang betrayed Nvidia shareholders. How to pick up the pieces
+  - [investing_club_footer] Sign up now for the CNBC Investing Club to follow Jim Cramer's every move in the market. Disclaimer Questions for Cramer? Call Cramer: 1-800-743-CNBC Want to take a deep dive into Cramer's world? Hit him up! Mad Money Twitter - Jim Cramer Twitter - Facebook - Instagram Questions, comments, suggestio
+
+=== Nscale updates IPO prospectus that shows widening loss
+  - [watch_video_link] WATCH: Nebius sinks on weak forecast
+
+=== Cerebras pops after beating on quarterly revenue and announcing Microsoft deal
+  - [watch_video_link] WATCH: This AI chip stock is struggling. Paul Meeks thinks it's an opportunity to buy
