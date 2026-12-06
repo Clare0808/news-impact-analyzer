@@ -45,6 +45,90 @@ def _remove_article_ids(text: str) -> str:
     return re.sub(r"\s+([，。！？；：,.!?;:])", r"\1", text).strip()
 
 
+def _aggregate_analysis_inputs(articles: list[dict]) -> dict:
+    category_order = ("person", "event", "time", "place", "thing")
+    entity_counts = {}
+    keyword_counts = {}
+
+    for article_index, article in enumerate(articles):
+        seen_in_article = set()
+        for entity in article.get("entities", []):
+            category = entity.get("category")
+            text = " ".join(entity.get("text", "").split())
+            normalized = text.casefold()
+            key = (normalized, category)
+            if category not in category_order or not normalized or key in seen_in_article:
+                continue
+            seen_in_article.add(key)
+            item = entity_counts.setdefault(
+                key, {"category": category, "text": text, "articles": set()}
+            )
+            item["articles"].add(article_index)
+
+        for phrase, count in article.get("frequencies", {}).items():
+            text = " ".join(phrase.split())
+            normalized = text.casefold()
+            if not normalized:
+                continue
+            item = keyword_counts.setdefault(normalized, {"text": text, "count": 0})
+            item["count"] += count
+
+    person_names = []
+    for key, item in entity_counts.items():
+        if item["category"] != "person":
+            continue
+        tokens = re.findall(r"[^\W_]+", item["text"].casefold(), flags=re.UNICODE)
+        if len(tokens) > 1:
+            person_names.append((key, item, set(tokens)))
+
+    aliases_to_remove = []
+    for key, item in entity_counts.items():
+        if item["category"] != "person":
+            continue
+        tokens = re.findall(r"[^\W_]+", item["text"].casefold(), flags=re.UNICODE)
+        if len(tokens) != 1:
+            continue
+        candidates = [
+            full_name
+            for full_name in person_names
+            if tokens[0] in full_name[2]
+        ]
+        if len(candidates) == 1:
+            candidates[0][1]["articles"].update(item["articles"])
+            aliases_to_remove.append(key)
+
+    for key in aliases_to_remove:
+        del entity_counts[key]
+    for item in entity_counts.values():
+        item["count"] = len(item.pop("articles"))
+
+    selected_entities = {}
+    category_rank = {category: rank for rank, category in enumerate(category_order)}
+    for (normalized, _), item in entity_counts.items():
+        existing = selected_entities.get(normalized)
+        if existing is None or (
+            item["count"], -category_rank[item["category"]]
+        ) > (existing["count"], -category_rank[existing["category"]]):
+            selected_entities[normalized] = item
+
+    entities = {category: [] for category in category_order}
+    for category in category_order:
+        ranked = sorted(
+            (item for item in selected_entities.values() if item["category"] == category),
+            key=lambda item: (-item["count"], item["text"].casefold()),
+        )
+        entities[category] = [item["text"] for item in ranked[:6]]
+
+    keywords = sorted(
+        keyword_counts.values(),
+        key=lambda item: (-item["count"], item["text"].casefold()),
+    )[:8]
+    return {
+        "entities": entities,
+        "keywords": [item["text"] for item in keywords],
+    }
+
+
 def _article_id(source_code: str, url: str) -> str:
     return f"{source_code.lower()}-{hashlib.sha256(url.encode()).hexdigest()[:16]}"
 
@@ -184,8 +268,23 @@ async def chat_about_company(services: AzureServices, payload: ChatInput) -> dic
     if not selected:
         selected = matched[:3]
     selected = selected[:3]
+    analysis_inputs = _aggregate_analysis_inputs(matched)
 
     warnings = []
+    full_answer_speech_text = f"{answer.conclusion}\n{answer.answer}".strip()
+    answer_speech_text = full_answer_speech_text[:2_000].strip()
+    answer_speech = None
+    if answer_speech_text:
+        try:
+            speech_audio = await services.speech(answer_speech_text)
+            answer_speech = {
+                "audioDataUrl": "data:audio/mpeg;base64," + base64.b64encode(speech_audio).decode("ascii"),
+                "text": answer_speech_text,
+                "truncated": len(full_answer_speech_text) > len(answer_speech_text),
+            }
+        except AzureError as error:
+            warnings.append(f"AI 回覆語音未完成：{error}")
+
     evidence_output = []
     for article in selected:
         translated_title = article["translation"]["title"] if article["translation"] else ""
@@ -252,7 +351,9 @@ async def chat_about_company(services: AzureServices, payload: ChatInput) -> dic
         "question": payload.question,
         "answer": answer.answer,
         "conclusion": answer.conclusion,
+        "answerSpeech": answer_speech,
         "sentiment": answer.sentiment,
+        "analysisInputs": analysis_inputs,
         "evidence": evidence_output,
         "wordCloud": word_cloud,
         "crawled": crawled,

@@ -21,6 +21,24 @@
     }
     return null;
   });
+  const analysisEntityCategoryLabels = [
+    { key: 'person', label: '人物' },
+    { key: 'event', label: '事件' },
+    { key: 'time', label: '時間' },
+    { key: 'place', label: '地點' },
+    { key: 'thing', label: '事物' },
+  ];
+  const analysisEntityGroups = computed(() => {
+    const entities = latestResult.value?.analysisInputs?.entities || {};
+    return analysisEntityCategoryLabels
+      .map(({ key, label }) => ({ key, label, values: entities[key] || [] }))
+      .filter((group) => group.values.length);
+  });
+  const hasAnalysisInputs = computed(
+    () =>
+      analysisEntityGroups.value.length > 0 ||
+      Boolean(latestResult.value?.analysisInputs?.keywords?.length),
+  );
 
   const examples = [
     { company: 'NVIDIA', question: '近期有哪些消息影響 NVIDIA？目前新聞呈現什麼走勢？' },
@@ -69,6 +87,10 @@
   function setAudioPlayer(id, element) {
     if (element) audioPlayers.set(id, element);
     else audioPlayers.delete(id);
+  }
+
+  function answerAudioId(turn) {
+    return `answer-${turn.id}`;
   }
 
   function handleAudioState(id, isPlaying) {
@@ -241,13 +263,15 @@
                 class="welcome-message"
                 role="note"
               >
-                <p style="color:#17364e;">嗨！歡迎使用 FinSight。</p><br />
+                <p style="color: #17364e">嗨！歡迎使用 FinSight。</p>
+                <br />
                 <p>
                   我已連線至最新財經新聞資料庫，隨時準備為你解讀市場動態與企業走勢關聯。<br /><br />
                   你可以直接問我：<br />
                   『最近有哪些新聞正在影響 鴻海 的股價走勢？』<br />
                   『幫我分析 聯發科 近一週的新聞情緒與潛在風險。』<br /><br />
-                  請告訴我你今天想關注哪一家公司？</p>
+                  請告訴我你今天想關注哪一家公司？
+                </p>
               </div>
               <div class="example-grid">
                 <button
@@ -316,6 +340,42 @@
                       >已檢查最新新聞</span
                     >
                     <span v-else>依已保存新聞分析</span>
+                    <div
+                      v-if="turn.result.answerSpeech?.audioDataUrl"
+                      class="assistant-speech-control"
+                    >
+                      <audio
+                        :ref="(element) => setAudioPlayer(answerAudioId(turn), element)"
+                        class="audio-player"
+                        :src="turn.result.answerSpeech.audioDataUrl"
+                        preload="none"
+                        @play="handleAudioState(answerAudioId(turn), true)"
+                        @pause="handleAudioState(answerAudioId(turn), false)"
+                        @ended="handleAudioState(answerAudioId(turn), false)"
+                      ></audio>
+                      <button
+                        class="audio-play-control assistant-answer-audio"
+                        :class="{ playing: playingAudioId === answerAudioId(turn) }"
+                        type="button"
+                        :aria-label="`${playingAudioId === answerAudioId(turn) ? '暫停' : '播放'}AI 分析語音`"
+                        :title="
+                          turn.result.answerSpeech.truncated
+                            ? 'AI 回覆語音（僅朗讀前 2,000 字）'
+                            : '播放 AI 回覆語音'
+                        "
+                        :aria-pressed="playingAudioId === answerAudioId(turn)"
+                        @click="toggleAudio(answerAudioId(turn))"
+                      >
+                        <i
+                          :class="
+                            playingAudioId === answerAudioId(turn)
+                              ? 'fa-solid fa-pause'
+                              : 'fa-solid fa-volume-high'
+                          "
+                          aria-hidden="true"
+                        ></i>
+                      </button>
+                    </div>
                   </div>
                 </section>
                 <p
@@ -448,6 +508,54 @@
           </div>
         </section>
 
+        <section
+          v-if="hasAnalysisInputs"
+          class="analysis-inputs-panel"
+          aria-label="AI 分析新聞資訊彙整"
+        >
+          <h3>分析新聞彙整</h3>
+          <div
+            v-for="group in analysisEntityGroups"
+            :key="group.key"
+            class="analysis-input-row"
+          >
+            <span class="analysis-input-label">{{ group.label }}</span>
+            <div class="analysis-chip-list">
+              <span
+                v-for="value in group.values"
+                :key="`${group.key}-${value}`"
+                class="analysis-chip"
+                >{{ value }}</span
+              >
+            </div>
+          </div>
+        </section>
+
+        <section class="analysis-results keyword-results">
+          <div
+            v-if="latestResult?.analysisInputs?.keywords?.length"
+            class="result-content"
+          >
+            <div class="output-section-heading">
+              <h3>關鍵詞</h3>
+            </div>
+            <div class="analysis-chip-list">
+              <span
+                v-for="keyword in latestResult.analysisInputs.keywords"
+                :key="keyword"
+                class="analysis-chip"
+                >{{ keyword }}</span
+              >
+            </div>
+          </div>
+          <div
+            v-else
+            class="result-placeholder"
+          >
+            <span class="output-placeholder-label">分析新聞彙整</span>
+          </div>
+        </section>
+
         <section class="output-section wordcloud-output">
           <div class="wordcloud-frame">
             <div class="wordcloud-inner-frame">
@@ -468,62 +576,6 @@
               >
             </div>
           </div>
-        </section>
-
-        <section class="output-section audio-output">
-          <div
-            v-if="latestResult?.evidence?.some((article) => article.speech?.audioDataUrl)"
-            class="audio-list"
-          >
-            <div
-              v-for="article in latestResult.evidence.filter((item) => item.speech?.audioDataUrl)"
-              :key="`audio-${article.id}`"
-              class="audio-item"
-            >
-              <audio
-                :ref="(element) => setAudioPlayer(article.id, element)"
-                class="audio-player"
-                :src="article.speech.audioDataUrl"
-                preload="none"
-                @play="handleAudioState(article.id, true)"
-                @pause="handleAudioState(article.id, false)"
-                @ended="handleAudioState(article.id, false)"
-              ></audio>
-              <button
-                class="audio-play-control"
-                :class="{ playing: playingAudioId === article.id }"
-                type="button"
-                :aria-label="`${playingAudioId === article.id ? '暫停' : '播放'}語音：${article.translation?.title || article.title}`"
-                :title="`${article.translation?.title || article.title}${article.speech?.truncated ? `（僅朗讀前 ${article.speech.text.length.toLocaleString()} 字）` : ''}`"
-                :aria-pressed="playingAudioId === article.id"
-                @click="toggleAudio(article.id)"
-              >
-                <span
-                  class="audio-note-glyph"
-                  aria-hidden="true"
-                  ><i class="fa-solid fa-microphone"></i
-                ></span>
-              </button>
-            </div>
-          </div>
-          <div
-            v-else-if="!latestResult"
-            class="audio-empty"
-          >
-            <div
-              class="audio-placeholder-list"
-              aria-hidden="true"
-            >
-              <span><i class="fa-solid fa-microphone"></i></span>
-              <span><i class="fa-solid fa-microphone"></i></span>
-              <span><i class="fa-solid fa-microphone"></i></span>
-            </div>
-          </div>
-          <span
-            v-else
-            class="output-unavailable"
-            >這次沒有可播放的翻譯語音。</span
-          >
         </section>
 
         <section class="analysis-results references-output">
@@ -568,7 +620,41 @@
                     v-if="article.translation"
                     class="translation-copy"
                   >
-                    <strong>{{ article.translation.title }}</strong>
+                    <div class="translation-title-row">
+                      <strong>{{ article.translation.title }}</strong>
+                      <div
+                        v-if="article.speech?.audioDataUrl"
+                        class="translation-audio"
+                      >
+                        <audio
+                          :ref="(element) => setAudioPlayer(article.id, element)"
+                          class="audio-player"
+                          :src="article.speech.audioDataUrl"
+                          preload="none"
+                          @play="handleAudioState(article.id, true)"
+                          @pause="handleAudioState(article.id, false)"
+                          @ended="handleAudioState(article.id, false)"
+                        ></audio>
+                        <button
+                          class="audio-play-control"
+                          :class="{ playing: playingAudioId === article.id }"
+                          type="button"
+                          :aria-label="`${playingAudioId === article.id ? '暫停' : '播放'}語音：${article.translation.title}`"
+                          :title="`${article.translation.title}${article.speech.truncated ? `（僅朗讀前 ${article.speech.text.length.toLocaleString()} 字）` : ''}`"
+                          :aria-pressed="playingAudioId === article.id"
+                          @click="toggleAudio(article.id)"
+                        >
+                          <i
+                            :class="
+                              playingAudioId === article.id
+                                ? 'fa-solid fa-pause'
+                                : 'fa-solid fa-volume-high'
+                            "
+                            aria-hidden="true"
+                          ></i>
+                        </button>
+                      </div>
+                    </div>
                     <p>{{ article.translation.text }}</p>
                     <span
                       v-if="article.translationTruncated"
