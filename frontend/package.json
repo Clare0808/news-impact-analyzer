@@ -7,8 +7,9 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "format": "prettier --write \"src/**/*.{js,vue,css}\" index.html vite.config.js README.md package.json",
-    "format:check": "prettier --check \"src/**/*.{js,vue,css}\" index.html vite.config.js README.md package.json"
+    "format": "prettier --write \"src/**/*.{js,vue,css}\" \"scripts/**/*.mjs\" index.html vite.config.js package.json",
+    "format:check": "prettier --check \"src/**/*.{js,vue,css}\" \"scripts/**/*.mjs\" index.html vite.config.js package.json",
+    "start": "node scripts/start.mjs"
   },
   "dependencies": {
     "vue": "^3.5.45"
